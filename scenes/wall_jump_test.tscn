@@ -1,0 +1,77 @@
+﻿[gd_scene load_steps=6 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/test_level.gd" id="2"]
+
+[sub_resource type="RectangleShape2D" id="GroundShape"]
+size = Vector2(1152, 80)
+
+[sub_resource type="RectangleShape2D" id="WallShape"]
+size = Vector2(32, 648)
+
+[sub_resource type="RectangleShape2D" id="PillarShape"]
+size = Vector2(40, 408)
+
+[node name="TestLevel" type="Node2D"]
+script = ExtResource("2")
+
+
+[node name="Ground" type="StaticBody2D" parent="."]
+position = Vector2(576, 608)
+
+[node name="Visual" type="Polygon2D" parent="Ground"]
+polygon = PackedVector2Array(-576, -40, 576, -40, 576, 40, -576, 40)
+color = Color(0.25, 0.3, 0.38, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Ground"]
+shape = SubResource("GroundShape")
+
+[node name="Player" parent="." instance=ExtResource("1")]
+position = Vector2(540, 540)
+
+[node name="Camera2D" type="Camera2D" parent="Player"]
+limit_left = 0
+limit_top = 0
+limit_right = 1152
+limit_bottom = 648
+position_smoothing_enabled = false
+
+[node name="LeftWall" type="StaticBody2D" parent="."]
+position = Vector2(16, 324)
+
+[node name="Visual" type="Polygon2D" parent="LeftWall"]
+polygon = PackedVector2Array(-16, -324, 16, -324, 16, 324, -16, 324)
+color = Color(0.3, 0.37, 0.46, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LeftWall"]
+shape = SubResource("WallShape")
+
+[node name="RightWall" type="StaticBody2D" parent="."]
+position = Vector2(1136, 324)
+
+[node name="Visual" type="Polygon2D" parent="RightWall"]
+polygon = PackedVector2Array(-16, -324, 16, -324, 16, 324, -16, 324)
+color = Color(0.3, 0.37, 0.46, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RightWall"]
+shape = SubResource("WallShape")
+
+[node name="LeftPillar" type="StaticBody2D" parent="."]
+position = Vector2(420, 364)
+
+[node name="Visual" type="Polygon2D" parent="LeftPillar"]
+polygon = PackedVector2Array(-20, -204, 20, -204, 20, 204, -20, 204)
+color = Color(0.28, 0.43, 0.55, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LeftPillar"]
+shape = SubResource("PillarShape")
+
+[node name="RightPillar" type="StaticBody2D" parent="."]
+position = Vector2(660, 364)
+
+[node name="Visual" type="Polygon2D" parent="RightPillar"]
+polygon = PackedVector2Array(-20, -204, 20, -204, 20, 204, -20, 204)
+color = Color(0.28, 0.43, 0.55, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RightPillar"]
+shape = SubResource("PillarShape")

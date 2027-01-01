@@ -13,6 +13,9 @@ const DUST_SCENE = preload("res://scenes/dust.tscn")
 @export_range(1.0, 2000.0) var max_fall_speed: float = 700.0
 @export_range(0, 5) var max_air_jumps: int = 1
 @export_range(1.0, 700.0) var wall_slide_speed: float = 80.0
+@export_range(1.0, 1000.0) var wall_jump_force_x: float = 360.0
+@export_range(1.0, 1500.0) var wall_jump_force_y: float = 560.0
+@export_range(0.0, 0.5) var wall_jump_input_lock: float = 0.15
 @export var dust_enabled: bool = true
 @export_range(1, 64) var dust_amount: int = 18
 @export var dust_lifetime: float = 0.45
@@ -22,16 +25,23 @@ var coyote_remaining: float = 0.0
 var jump_buffer_remaining: float = 0.0
 var jump_cut_applied: bool = false
 var is_wall_sliding: bool = false
+var wall_jump_lock_remaining: float = 0.0
+var last_wall_jump_side: int = 0
+var last_wall_jump_id: int = 0
 
 @onready var wall_left: RayCast2D = $WallLeft
 @onready var wall_right: RayCast2D = $WallRight
 
 
 func _physics_process(delta: float) -> void:
-	velocity.x = Input.get_axis("move_left", "move_right") * run_speed
+	wall_jump_lock_remaining = maxf(wall_jump_lock_remaining - delta, 0.0)
+	if wall_jump_lock_remaining <= 0.0:
+		velocity.x = Input.get_axis("move_left", "move_right") * run_speed
 	var grounded := is_on_floor() and velocity.y >= 0.0
 
 	if grounded:
+		last_wall_jump_side = 0
+		last_wall_jump_id = 0
 		jumps_used = 0
 		coyote_remaining = coyote_time
 		velocity.y = 0.0
@@ -48,8 +58,12 @@ func _physics_process(delta: float) -> void:
 	var pressed := Input.is_action_just_pressed("jump")
 	if pressed:
 		jump_buffer_remaining = jump_buffer_time
+	apply_wall_slide(grounded)
 	if pressed or jump_buffer_remaining > 0.0:
-		try_jump(grounded)
+		if is_wall_sliding:
+			try_wall_jump()
+		else:
+			try_jump(grounded)
 	cut_jump_if_released()
 	apply_wall_slide(grounded)
 
@@ -58,6 +72,8 @@ func _physics_process(delta: float) -> void:
 		is_wall_sliding = false
 
 	if is_on_floor():
+		last_wall_jump_side = 0
+		last_wall_jump_id = 0
 		jumps_used = 0
 		coyote_remaining = coyote_time
 		if not grounded:
@@ -70,7 +86,7 @@ func _physics_process(delta: float) -> void:
 func apply_wall_slide(grounded: bool) -> void:
 	is_wall_sliding = false
 	var direction := Input.get_axis("move_left", "move_right")
-	if grounded or velocity.y <= 0.0 or is_zero_approx(direction):
+	if grounded or velocity.y <= 0.0 or is_zero_approx(direction) or wall_jump_lock_remaining > 0.0:
 		return
 	var ray := wall_left if direction < 0.0 else wall_right
 	ray.force_raycast_update()
@@ -80,6 +96,28 @@ func apply_wall_slide(grounded: bool) -> void:
 		return
 	velocity.y = minf(velocity.y, wall_slide_speed)
 	is_wall_sliding = true
+
+
+func try_wall_jump() -> void:
+	var side := -1 if Input.get_axis("move_left", "move_right") < 0.0 else 1
+	var ray := wall_left if side < 0 else wall_right
+	var wall := ray.get_collider()
+	jump_buffer_remaining = 0.0
+	if wall == null:
+		return
+	var wall_id := wall.get_instance_id()
+	if side == last_wall_jump_side or wall_id == last_wall_jump_id:
+		return
+	last_wall_jump_side = side
+	last_wall_jump_id = wall_id
+	velocity = Vector2(-side * wall_jump_force_x, -wall_jump_force_y)
+	wall_jump_lock_remaining = wall_jump_input_lock
+	coyote_remaining = 0.0
+	jumps_used = 1
+	# Wall jumps use their full impulse, even after releasing jump.
+	jump_cut_applied = true
+	is_wall_sliding = false
+	spawn_dust()
 
 
 func try_jump(grounded: bool) -> void:
@@ -103,6 +141,9 @@ func cut_jump_if_released() -> void:
 
 
 func reset_jump_state() -> void:
+	wall_jump_lock_remaining = 0.0
+	last_wall_jump_side = 0
+	last_wall_jump_id = 0
 	is_wall_sliding = false
 	jumps_used = 0
 	coyote_remaining = 0.0
