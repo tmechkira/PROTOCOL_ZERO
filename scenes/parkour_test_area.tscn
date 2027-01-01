@@ -22,7 +22,7 @@ color = Color(0.28, 0.43, 0.55, 1)
 shape = SubResource("TallShape")
 
 [node name="Ledge" type="StaticBody2D" parent="."]
-position = Vector2(1000, 420)
+position = Vector2(980, 420)
 
 [node name="Visual" type="Polygon2D" parent="Ledge"]
 polygon = PackedVector2Array(-60, -12, 60, -12, 60, 12, -60, 12)

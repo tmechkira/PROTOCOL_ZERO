@@ -2,6 +2,9 @@
 
 const DUST_SCENE = preload("res://scenes/dust.tscn")
 const DASH_BURST_SCENE = preload("res://scenes/dash_burst.tscn")
+const SLAM_WAVE = preload("res://scripts/slam_wave.gd")
+
+signal slam_impacted(height: float, damage: float, radius: float)
 
 @export_group("Horizontal Movement")
 @export var run_speed: float = 280.0
@@ -66,6 +69,24 @@ const DASH_BURST_SCENE = preload("res://scenes/dash_burst.tscn")
 @export_range(0.0, 1000.0, 1.0, "or_greater") var super_dash_damage: float = 40.0
 @export_range(0.0, 10.0) var super_dash_cooldown: float = 1.2
 
+@export_group("Super Down")
+@export_range(1.0, 5000.0) var slam_speed: float = 1200.0
+@export_range(0.0, 2.0) var slam_cooldown: float = 0.35
+@export_range(0.0, 1000.0, 1.0, "or_greater") var min_damage: float = 20.0
+@export_range(0.0, 1000.0, 1.0, "or_greater") var max_damage: float = 100.0
+@export_range(0.0, 1000.0, 1.0, "or_greater") var min_height: float = 60.0
+@export_range(0.0, 2000.0, 1.0, "or_greater") var max_height: float = 320.0
+@export_range(1.0, 500.0) var min_radius: float = 55.0
+@export_range(1.0, 1000.0) var max_radius: float = 180.0
+@export_range(0.0, 30.0) var slam_min_shake: float = 2.0
+@export_range(0.0, 30.0) var slam_max_shake: float = 10.0
+@export_range(0.01, 1.0) var slam_shake_duration: float = 0.25
+@export_range(1, 128) var slam_min_dust: int = 12
+@export_range(1, 128) var slam_max_dust: int = 64
+@export_range(0.05, 1.0) var slam_wave_lifetime: float = 0.35
+@export var slam_wave_color: Color = Color(0.2, 0.75, 1.0, 0.85)
+@export_flags_2d_physics var slam_target_mask: int = 2
+
 @export_group("Dust")
 @export var dust_enabled: bool = true
 @export_range(1, 64) var dust_amount: int = 18
@@ -104,6 +125,10 @@ var slide_remaining: float = 0.0
 var slide_cooldown_remaining: float = 0.0
 var standing_shape: RectangleShape2D
 var short_shape: RectangleShape2D
+var is_slamming: bool = false
+var slam_start_y: float = 0.0
+var slam_cooldown_remaining: float = 0.0
+var last_slam_impact: Dictionary = {}
 
 @onready var wall_left: RayCast2D = $WallLeft
 @onready var wall_right: RayCast2D = $WallRight
@@ -121,6 +146,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	slam_cooldown_remaining = maxf(slam_cooldown_remaining - delta, 0.0)
 	slide_cooldown_remaining = maxf(slide_cooldown_remaining - delta, 0.0)
 	if is_low_profile and not is_sliding:
 		try_stand_up()
@@ -138,6 +164,11 @@ func _physics_process(delta: float) -> void:
 	if not is_dashing and not is_super_dashing and wall_jump_lock_remaining <= 0.0 and not is_zero_approx(direction):
 		facing_direction = signf(direction)
 	var grounded := is_on_floor() and velocity.y >= 0.0
+	if Input.is_action_just_pressed("super_down"):
+		try_start_slam(grounded)
+	if is_slamming:
+		process_slam()
+		return
 	jump_buffer_remaining = maxf(jump_buffer_remaining - delta, 0.0)
 	var pressed := Input.is_action_just_pressed("jump")
 	if pressed:
@@ -213,6 +244,114 @@ func _physics_process(delta: float) -> void:
 			cut_jump_if_released()
 		if dash_buffer_remaining > 0.0 and velocity.y >= 0.0:
 			try_dash(true)
+
+
+func try_start_slam(grounded: bool) -> void:
+	if grounded or is_slamming or is_super_dashing or slam_cooldown_remaining > 0.0:
+		return
+	if is_low_profile and not try_stand_up():
+		return
+	end_slide()
+	cancel_super_charge()
+	is_slamming = true
+	slam_start_y = global_position.y
+	is_dashing = false
+	dash_remaining = 0.0
+	dash_distance_remaining = 0.0
+	dash_chain_queued = false
+	dash_has_effect = false
+	dash_buffer_remaining = 0.0
+	jump_buffer_remaining = 0.0
+	wall_jump_lock_remaining = 0.0
+	is_wall_sliding = false
+	coyote_remaining = 0.0
+	apex_assist_active = false
+	velocity = Vector2(0.0, slam_speed)
+
+
+func process_slam() -> void:
+	velocity = Vector2(0.0, slam_speed)
+	move_and_slide()
+	if not is_on_floor():
+		return
+	is_slamming = false
+	slam_cooldown_remaining = slam_cooldown
+	velocity = Vector2.ZERO
+	jumps_used = 0
+	dashes_used = 0
+	last_wall_jump_side = 0
+	last_wall_jump_id = 0
+	coyote_remaining = coyote_time
+	jump_buffer_remaining = 0.0
+	dash_buffer_remaining = 0.0
+	dash_chain_queued = false
+	last_slam_impact = get_slam_impact_values(maxf(global_position.y - slam_start_y, 0.0))
+	var impact_point := global_position + Vector2(0.0, standing_shape.size.y * 0.5)
+	apply_slam_damage(impact_point, last_slam_impact.damage, last_slam_impact.radius)
+	spawn_slam_effects(impact_point, last_slam_impact)
+	print("SUPER DOWN | height=%.1f | damage=%.1f | radius=%.1f" % [last_slam_impact.height, last_slam_impact.damage, last_slam_impact.radius])
+	slam_impacted.emit(last_slam_impact.height, last_slam_impact.damage, last_slam_impact.radius)
+
+
+func get_slam_impact_values(height: float) -> Dictionary:
+	var ratio := 0.0
+	if max_height > min_height:
+		ratio = clampf((height - min_height) / (max_height - min_height), 0.0, 1.0)
+	elif height > min_height:
+		ratio = 1.0
+	return {
+		"height": height,
+		"damage": lerpf(min_damage, maxf(max_damage, min_damage), ratio),
+		"radius": lerpf(min_radius, maxf(max_radius, min_radius), ratio),
+		"shake": lerpf(slam_min_shake, maxf(slam_max_shake, slam_min_shake), ratio),
+		"dust": roundi(lerpf(float(slam_min_dust), float(maxi(slam_max_dust, slam_min_dust)), ratio))
+	}
+
+
+func apply_slam_damage(point: Vector2, damage: float, radius: float) -> void:
+	var shape := CircleShape2D.new()
+	shape.radius = radius
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = shape
+	query.transform = Transform2D(0.0, point)
+	query.collision_mask = slam_target_mask
+	query.collide_with_areas = true
+	query.collide_with_bodies = true
+	query.exclude = [get_rid()]
+	var hit_targets: Dictionary = {}
+	for hit in get_world_2d().direct_space_state.intersect_shape(query, 128):
+		var target: Node = hit.collider
+		var target_id := target.get_instance_id()
+		if hit_targets.has(target_id) or not target.is_in_group("super_down_vulnerable"):
+			continue
+		hit_targets[target_id] = true
+		if target.has_method("take_damage"):
+			target.call("take_damage", damage)
+
+
+func spawn_slam_effects(point: Vector2, impact: Dictionary) -> void:
+	var wave = SLAM_WAVE.new()
+	wave.name = "SlamShockwave"
+	wave.radius = impact.radius
+	wave.lifetime = slam_wave_lifetime
+	wave.color = slam_wave_color
+	wave.z_index = 1
+	get_parent().add_child(wave)
+	wave.global_position = point
+	if dust_enabled:
+		var dust := DUST_SCENE.instantiate() as GPUParticles2D
+		dust.name = "SlamDust"
+		dust.amount = impact.dust
+		dust.lifetime = maxf(dust_lifetime, 0.05)
+		dust.process_material = dust.process_material.duplicate()
+		dust.process_material.emission_box_extents = Vector3(impact.radius * 0.2, 1.0, 0.0)
+		get_parent().add_child(dust)
+		dust.global_position = point - Vector2(0.0, 2.0)
+		dust.finished.connect(dust.queue_free)
+		dust.restart()
+	var camera := get_node_or_null("Camera2D")
+	if camera != null and camera.has_method("shake"):
+		camera.call("shake", impact.shake, slam_shake_duration)
 
 
 func apply_horizontal_movement(direction: float, grounded: bool, delta: float) -> void:
@@ -518,6 +657,12 @@ func cut_jump_if_released() -> void:
 
 
 func reset_jump_state() -> void:
+	is_slamming = false
+	slam_start_y = global_position.y
+	slam_cooldown_remaining = 0.0
+	var camera := get_node_or_null("Camera2D")
+	if camera != null and camera.has_method("clear_shake"):
+		camera.call("clear_shake")
 	is_sliding = false
 	slide_remaining = 0.0
 	slide_cooldown_remaining = 0.0

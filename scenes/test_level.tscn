@@ -1,8 +1,10 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="1"]
 [ext_resource type="Script" path="res://scripts/test_level.gd" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/parkour_test_area.tscn" id="3"]
+[ext_resource type="Script" path="res://scripts/camera_shake.gd" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/test_dummy.tscn" id="5"]
 
 [sub_resource type="RectangleShape2D" id="GroundShape"]
 size = Vector2(1152, 80)
@@ -15,6 +17,9 @@ size = Vector2(160, 24)
 
 [sub_resource type="RectangleShape2D" id="TunnelShape"]
 size = Vector2(200, 24)
+
+[sub_resource type="RectangleShape2D" id="HighPlatformShape"]
+size = Vector2(120, 24)
 
 [node name="TestLevel" type="Node2D"]
 script = ExtResource("2")
@@ -35,6 +40,7 @@ shape = SubResource("GroundShape")
 position = Vector2(160, 540)
 
 [node name="Camera2D" type="Camera2D" parent="Player"]
+script = ExtResource("4")
 limit_left = 0
 limit_top = 0
 limit_right = 1152
@@ -70,6 +76,55 @@ color = Color(0.3, 0.45, 0.55, 1)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="JumpTestPlatform"]
 shape = SubResource("PlatformShape")
+
+[node name="Label" type="Label" parent="JumpTestPlatform"]
+offset_left = -90.0
+offset_top = -38.0
+offset_right = 90.0
+offset_bottom = -14.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 14
+text = "LOW: 100 px"
+horizontal_alignment = 1
+
+[node name="HighSlamPlatform" type="StaticBody2D" parent="."]
+position = Vector2(980, 240)
+
+[node name="Visual" type="Polygon2D" parent="HighSlamPlatform"]
+polygon = PackedVector2Array(-60, -12, 60, -12, 60, 12, -60, 12)
+color = Color(0.3, 0.55, 0.65, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="HighSlamPlatform"]
+shape = SubResource("HighPlatformShape")
+
+[node name="Label" type="Label" parent="HighSlamPlatform"]
+offset_left = -90.0
+offset_top = -38.0
+offset_right = 90.0
+offset_bottom = -14.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 14
+text = "HIGH: 340 px"
+horizontal_alignment = 1
+
+[node name="LowSlamDummy" parent="." groups=["super_down_vulnerable"] instance=ExtResource("5")]
+position = Vector2(480, 540)
+display_name = "SLAM LOW"
+
+[node name="HighSlamDummy" parent="." groups=["super_down_vulnerable"] instance=ExtResource("5")]
+position = Vector2(1040, 540)
+display_name = "SLAM HIGH"
+
+[node name="SlamHUD" type="CanvasLayer" parent="."]
+
+[node name="Readout" type="Label" parent="SlamHUD"]
+offset_left = 48.0
+offset_top = 16.0
+offset_right = 950.0
+offset_bottom = 48.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 18
+text = "SUPER DOWN: press S in the air | Low: 100 px | High: 340 px"
 
 [node name="LowTunnel" type="StaticBody2D" parent="."]
 position = Vector2(340, 522)

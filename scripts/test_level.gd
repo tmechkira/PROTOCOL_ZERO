@@ -10,6 +10,12 @@ var start_position: Vector2
 
 func _ready() -> void:
 	start_position = player.global_position
+	if has_node("SlamHUD/Readout"):
+		player.connect("slam_impacted", _on_slam_impacted)
+
+
+func _on_slam_impacted(height: float, damage: float, radius: float) -> void:
+	$SlamHUD/Readout.text = "SUPER DOWN | Height: %.1f px | Damage: %.1f | Radius: %.1f px" % [height, damage, radius]
 
 
 func _physics_process(_delta: float) -> void:
