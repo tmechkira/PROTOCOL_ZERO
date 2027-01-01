@@ -1,42 +1,89 @@
-extends CharacterBody2D
+﻿extends CharacterBody2D
 
 const DUST_SCENE = preload("res://scenes/dust.tscn")
 
 @export var run_speed: float = 280.0
-@export var gravity: float = 1200.0
+@export_range(1.0, 5000.0) var gravity: float = 1200.0
 @export_range(1.0, 400.0) var jump_height: float = 120.0
 @export_range(1.0, 400.0) var double_jump_height: float = 100.0
+@export_range(0.0, 0.5) var coyote_time: float = 0.1
+@export_range(0.0, 0.5) var jump_buffer_time: float = 0.1
+@export_range(0.05, 1.0) var jump_cut_multiplier: float = 0.45
+@export_range(1.01, 5.0) var fall_gravity_multiplier: float = 1.8
+@export_range(1.0, 2000.0) var max_fall_speed: float = 700.0
+@export_range(0, 5) var max_air_jumps: int = 1
 @export var dust_enabled: bool = true
 @export_range(1, 64) var dust_amount: int = 18
 @export var dust_lifetime: float = 0.45
 
 var jumps_used: int = 0
+var coyote_remaining: float = 0.0
+var jump_buffer_remaining: float = 0.0
+var jump_cut_applied: bool = false
 
 
 func _physics_process(delta: float) -> void:
-	var direction := Input.get_axis("move_left", "move_right")
-	velocity.x = direction * run_speed
+	velocity.x = Input.get_axis("move_left", "move_right") * run_speed
+	var grounded := is_on_floor() and velocity.y >= 0.0
 
-	var was_on_floor := is_on_floor()
-	if was_on_floor:
+	if grounded:
 		jumps_used = 0
+		coyote_remaining = coyote_time
 		velocity.y = 0.0
 	else:
-		velocity.y += gravity * delta
-		# Walking off an edge leaves only the air jump available.
-		jumps_used = maxi(jumps_used, 1)
+		coyote_remaining = maxf(coyote_remaining - delta, 0.0)
+		if coyote_remaining <= 0.0:
+			jumps_used = maxi(jumps_used, 1)
+		var pull := gravity
+		if velocity.y >= 0.0:
+			pull *= fall_gravity_multiplier
+		velocity.y = minf(velocity.y + pull * delta, max_fall_speed)
 
-	if Input.is_action_just_pressed("jump") and jumps_used < 2:
-		var height := jump_height if jumps_used == 0 else double_jump_height
-		velocity.y = -sqrt(2.0 * maxf(gravity, 1.0) * height)
-		jumps_used += 1
-		spawn_dust()
+	jump_buffer_remaining = maxf(jump_buffer_remaining - delta, 0.0)
+	var pressed := Input.is_action_just_pressed("jump")
+	if pressed:
+		jump_buffer_remaining = jump_buffer_time
+	if pressed or jump_buffer_remaining > 0.0:
+		try_jump(grounded)
+	cut_jump_if_released()
 
 	move_and_slide()
+
 	if is_on_floor():
 		jumps_used = 0
-		if not was_on_floor:
+		coyote_remaining = coyote_time
+		if not grounded:
 			spawn_dust()
+		if jump_buffer_remaining > 0.0:
+			try_jump(true)
+			cut_jump_if_released()
+
+
+func try_jump(grounded: bool) -> void:
+	var ground_jump := grounded or coyote_remaining > 0.0
+	if not ground_jump and jumps_used >= max_air_jumps + 1:
+		return
+	var height := jump_height if ground_jump else double_jump_height
+	velocity.y = -sqrt(2.0 * gravity * height)
+	jumps_used = 1 if ground_jump else maxi(jumps_used, 1) + 1
+	coyote_remaining = 0.0
+	jump_buffer_remaining = 0.0
+	jump_cut_applied = false
+	spawn_dust()
+
+
+func cut_jump_if_released() -> void:
+	if velocity.y < 0.0 and not jump_cut_applied:
+		if not Input.is_action_pressed("jump"):
+			velocity.y *= jump_cut_multiplier
+			jump_cut_applied = true
+
+
+func reset_jump_state() -> void:
+	jumps_used = 0
+	coyote_remaining = 0.0
+	jump_buffer_remaining = 0.0
+	jump_cut_applied = false
 
 
 func spawn_dust() -> void:

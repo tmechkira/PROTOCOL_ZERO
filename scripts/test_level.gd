@@ -16,5 +16,6 @@ func _physics_process(_delta: float) -> void:
 	if player.global_position.y > respawn_y:
 		player.global_position = start_position
 		player.velocity = Vector2.ZERO
+		player.call("reset_jump_state")
 		camera.reset_smoothing()
 		camera.force_update_scroll()
