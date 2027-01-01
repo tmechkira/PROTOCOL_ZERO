@@ -47,6 +47,9 @@ func quantize_aim(offset: Vector2) -> Vector2:
 
 func _physics_process(delta: float) -> void:
 	cooldown = maxf(0.0, cooldown - delta)
+	# Avoid an extra physics tick when 0.25 s leaves a tiny rounding remainder.
+	if is_zero_approx(cooldown):
+		cooldown = 0.0
 	flash_remaining = maxf(0.0, flash_remaining - delta)
 	if reload_remaining > 0.0:
 		reload_remaining = maxf(0.0, reload_remaining - delta)

@@ -78,5 +78,70 @@ func run_checks() -> void:
 	Input.action_release("switch_weapon")
 	check(not gun.equipped and gun.reload_remaining == 0, "Switch back to sword cancels reload")
 	check(gun.ammo_label.text.begins_with("SWORD"), "HUD reflects selected weapon")
+	level.queue_free()
+	await frames(2)
+	await check_controls()
 	print("PISTOL CHECK FAILURES: ", failures)
 	quit(0 if failures == 0 else 1)
+
+func send_key(code: Key, pressed: bool) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = code
+	event.pressed = pressed
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+func hold_fire(pressed: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = pressed
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+func check_controls() -> void:
+	var level = load("res://scenes/pistol_test.tscn").instantiate()
+	root.add_child(level)
+	var p = level.get_node("Player")
+	var gun = p.get_node("GunCombat")
+	var target = level.get_node("VulnerableDummy")
+	await frames(4)
+	send_key(KEY_Q, true)
+	await frames(1)
+	send_key(KEY_Q, false)
+	check(gun.equipped, "Physical Q equips pistol")
+	send_key(KEY_D, true)
+	await frames(4)
+	hold_fire(true)
+	await physics_frame
+	await physics_frame
+	check(gun.shots_fired == 1 and p.is_on_floor() and p.velocity.x > 0, "Left click fires while running")
+	send_key(KEY_D, false)
+	send_key(KEY_SPACE, true)
+	# Measure the second shot in physics ticks, independent of rendering speed.
+	var interval := roundi(Engine.physics_ticks_per_second / gun.fire_rate)
+	for tick in range(1, interval):
+		await physics_frame
+	check(gun.shots_fired == 1, "Held fire respects cooldown")
+	await physics_frame
+	check(gun.shots_fired == 2 and gun.ammo == 10 and not p.is_on_floor(), "Held fire repeats on time during jump")
+	hold_fire(false)
+	send_key(KEY_SPACE, false)
+	await frames(2)
+	send_key(KEY_T, true)
+	await frames(1)
+	send_key(KEY_T, false)
+	check(gun.reload_remaining > 0 and gun.ammo == 10, "Physical T starts reload")
+	await frames(70)
+	check(gun.ammo == gun.magazine_size and gun.shots_fired == 2, "Reload completes and releasing fire stops shots")
+	send_key(KEY_Q, true)
+	await frames(1)
+	send_key(KEY_Q, false)
+	p.position = target.position - Vector2(50, 0)
+	p.velocity = Vector2.ZERO
+	await frames(3)
+	var before: float = target.total_damage
+	send_key(KEY_F, true)
+	await frames(1)
+	send_key(KEY_F, false)
+	await frames(8)
+	check(not gun.equipped and target.total_damage == before + 15, "Q back to sword then F deals 15 damage")
