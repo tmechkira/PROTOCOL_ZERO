@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="1"]
 [ext_resource type="Script" path="res://scripts/test_level.gd" id="2"]
@@ -12,6 +12,9 @@ size = Vector2(32, 648)
 
 [sub_resource type="RectangleShape2D" id="PlatformShape"]
 size = Vector2(160, 24)
+
+[sub_resource type="RectangleShape2D" id="TunnelShape"]
+size = Vector2(200, 24)
 
 [node name="TestLevel" type="Node2D"]
 script = ExtResource("2")
@@ -67,3 +70,23 @@ color = Color(0.3, 0.45, 0.55, 1)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="JumpTestPlatform"]
 shape = SubResource("PlatformShape")
+
+[node name="LowTunnel" type="StaticBody2D" parent="."]
+position = Vector2(340, 522)
+
+[node name="Visual" type="Polygon2D" parent="LowTunnel"]
+polygon = PackedVector2Array(-100, -12, 100, -12, 100, 12, -100, 12)
+color = Color(0.55, 0.4, 0.25, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LowTunnel"]
+shape = SubResource("TunnelShape")
+
+[node name="Label" type="Label" parent="LowTunnel"]
+offset_left = -100.0
+offset_top = -40.0
+offset_right = 100.0
+offset_bottom = -16.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 14
+text = "SLIDE: DOWN / C"
+horizontal_alignment = 1

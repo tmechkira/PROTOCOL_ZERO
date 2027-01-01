@@ -32,7 +32,7 @@ color = Color(0.3, 0.5, 0.6, 1)
 shape = SubResource("LedgeShape")
 
 [node name="LowObstacle" type="StaticBody2D" parent="."]
-position = Vector2(340, 552)
+position = Vector2(740, 552)
 
 [node name="Visual" type="Polygon2D" parent="LowObstacle"]
 polygon = PackedVector2Array(-24, -16, 24, -16, 24, 16, -24, 16)

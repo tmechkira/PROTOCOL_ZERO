@@ -43,6 +43,16 @@ const DUST_SCENE = preload("res://scenes/dust.tscn")
 ## Seconds to remember a press while awaiting cooldown, landing, or control.
 @export_range(0.0, 0.5) var dash_buffer_time: float = 0.1
 
+@export_group("Slide")
+@export_range(1.0, 1500.0) var slide_speed: float = 500.0
+@export_range(0.05, 2.0) var slide_duration: float = 0.75
+@export_range(1.0, 3000.0) var slide_deceleration: float = 450.0
+@export_range(0.0, 2.0) var slide_cooldown: float = 0.35
+@export_range(1.0, 500.0) var slide_min_run_speed: float = 100.0
+@export_range(12.0, 48.0) var slide_height: float = 28.0
+## Slow movement is available if the slide ends under a low ceiling.
+@export_range(1.0, 280.0) var low_clearance_speed: float = 90.0
+
 @export_group("Super Dash")
 @export_range(1.0, 5000.0, 1.0, "or_greater") var super_dash_distance: float = 420.0
 @export_range(0.05, 5.0) var super_dash_charge_time: float = 0.8
@@ -77,14 +87,32 @@ var super_charge_elapsed: float = 0.0
 var super_distance_remaining: float = 0.0
 var super_cooldown_remaining: float = 0.0
 var super_dash_direction: float = 1.0
+var is_sliding: bool = false
+var is_low_profile: bool = false
+var slide_remaining: float = 0.0
+var slide_cooldown_remaining: float = 0.0
+var standing_shape: RectangleShape2D
+var short_shape: RectangleShape2D
 
 @onready var wall_left: RayCast2D = $WallLeft
 @onready var wall_right: RayCast2D = $WallRight
 @onready var charge_bar: ProgressBar = $ChargeBar
 @onready var super_hitbox = $SuperDashHitbox
+@onready var body_shape: CollisionShape2D = $CollisionShape2D
+@onready var body_visual: Polygon2D = $Visual
+
+
+func _ready() -> void:
+	# Each player owns its shapes; changing posture never changes another player.
+	standing_shape = body_shape.shape.duplicate() as RectangleShape2D
+	short_shape = RectangleShape2D.new()
+	body_shape.shape = standing_shape
 
 
 func _physics_process(delta: float) -> void:
+	slide_cooldown_remaining = maxf(slide_cooldown_remaining - delta, 0.0)
+	if is_low_profile and not is_sliding:
+		try_stand_up()
 	wall_jump_lock_remaining = maxf(wall_jump_lock_remaining - delta, 0.0)
 	dash_cooldown_remaining = maxf(dash_cooldown_remaining - delta, 0.0)
 	super_cooldown_remaining = maxf(super_cooldown_remaining - delta, 0.0)
@@ -112,7 +140,14 @@ func _physics_process(delta: float) -> void:
 	if is_dashing:
 		process_dash(delta, grounded)
 		return
-	if wall_jump_lock_remaining <= 0.0:
+	if Input.is_action_just_pressed("slide"):
+		try_start_slide(grounded, direction)
+	if is_sliding:
+		velocity.x = move_toward(velocity.x, 0.0, slide_deceleration * delta)
+		slide_remaining = maxf(slide_remaining - delta, 0.0)
+		if slide_remaining <= 0.0 or is_zero_approx(velocity.x) or not grounded:
+			end_slide()
+	elif wall_jump_lock_remaining <= 0.0:
 		apply_horizontal_movement(direction, grounded, delta)
 
 	if grounded:
@@ -143,6 +178,10 @@ func _physics_process(delta: float) -> void:
 	apply_wall_slide(grounded)
 
 	move_and_slide()
+	if is_sliding and (is_on_wall() or not is_on_floor()):
+		end_slide()
+	if is_low_profile and not is_sliding:
+		try_stand_up()
 	if is_on_floor() or not is_on_wall():
 		is_wall_sliding = false
 
@@ -163,7 +202,7 @@ func _physics_process(delta: float) -> void:
 
 
 func apply_horizontal_movement(direction: float, grounded: bool, delta: float) -> void:
-	var target_speed := direction * run_speed
+	var target_speed := direction * (low_clearance_speed if is_low_profile else run_speed)
 	var acceleration := ground_acceleration if grounded else air_acceleration
 	var deceleration := ground_deceleration if grounded else air_deceleration
 	var braking := is_zero_approx(direction) or velocity.x * direction < 0.0
@@ -176,6 +215,10 @@ func try_dash(grounded: bool) -> void:
 		return
 	if not grounded and air_dash_used:
 		return
+	if is_low_profile:
+		if not try_stand_up():
+			return
+		end_slide()
 	cancel_super_charge()
 	dash_buffer_remaining = 0.0
 	apex_assist_active = false
@@ -213,7 +256,74 @@ func process_dash(delta: float, grounded: bool) -> void:
 		velocity.x = 0.0 if is_on_wall() else dash_direction * dash_speed * dash_momentum_retention
 
 
+func try_start_slide(grounded: bool, direction: float) -> void:
+	if not grounded or is_sliding or is_low_profile or slide_cooldown_remaining > 0.0:
+		return
+	if wall_jump_lock_remaining > 0.0 or absf(velocity.x) < slide_min_run_speed or is_zero_approx(direction):
+		return
+	cancel_super_charge()
+	is_sliding = true
+	slide_remaining = slide_duration
+	velocity.x = signf(velocity.x) * slide_speed
+	set_low_profile(true)
+
+
+func end_slide() -> void:
+	if is_sliding:
+		is_sliding = false
+		slide_remaining = 0.0
+		slide_cooldown_remaining = slide_cooldown
+	try_stand_up()
+
+
+func set_low_profile(short: bool) -> void:
+	is_low_profile = short
+	var width := standing_shape.size.x
+	var full_height := standing_shape.size.y
+	var height := clampf(slide_height, 1.0, full_height - 1.0) if short else full_height
+	if short:
+		short_shape.size = Vector2(width, height)
+	body_shape.shape = short_shape if short else standing_shape
+	# Keep the feet at the same world position when the collider shrinks.
+	body_shape.position.y = (full_height - height) * 0.5
+	var top := full_height * 0.5 - height
+	var bottom := full_height * 0.5
+	body_visual.polygon = PackedVector2Array([
+		Vector2(-width * 0.5, top), Vector2(width * 0.5, top),
+		Vector2(width * 0.5, bottom), Vector2(-width * 0.5, bottom)
+	])
+	wall_left.position.y = body_shape.position.y
+	wall_right.position.y = body_shape.position.y
+
+
+func can_stand_up() -> bool:
+	if not is_low_profile:
+		return true
+	# Test the entire extra head/torso volume, not just a single upward ray.
+	var clearance_shape := RectangleShape2D.new()
+	clearance_shape.size = Vector2(standing_shape.size.x, standing_shape.size.y - short_shape.size.y)
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = clearance_shape
+	query.transform = global_transform * Transform2D(0.0, Vector2(0.0, -short_shape.size.y * 0.5))
+	query.collision_mask = collision_mask
+	query.exclude = [get_rid()]
+	query.collide_with_areas = false
+	query.margin = safe_margin * 0.5
+	return get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+
+func try_stand_up() -> bool:
+	if not can_stand_up():
+		return false
+	if is_low_profile:
+		set_low_profile(false)
+	return true
+
+
 func update_super_charge(delta: float) -> void:
+	if is_low_profile:
+		cancel_super_charge()
+		return
 	if is_super_dashing:
 		return
 	if Input.is_action_just_pressed("super_dash"):
@@ -275,7 +385,7 @@ func process_super_dash(delta: float, grounded: bool) -> void:
 func apply_wall_slide(grounded: bool) -> void:
 	is_wall_sliding = false
 	var direction := Input.get_axis("move_left", "move_right")
-	if grounded or velocity.y <= 0.0 or is_zero_approx(direction) or wall_jump_lock_remaining > 0.0:
+	if is_low_profile or grounded or velocity.y <= 0.0 or is_zero_approx(direction) or wall_jump_lock_remaining > 0.0:
 		return
 	var ray := wall_left if direction < 0.0 else wall_right
 	ray.force_raycast_update()
@@ -317,6 +427,10 @@ func try_jump(grounded: bool) -> void:
 	var ground_jump := grounded or coyote_remaining > 0.0
 	if not ground_jump and jumps_used >= max_air_jumps + 1:
 		return
+	if is_low_profile:
+		if not try_stand_up():
+			return
+		end_slide()
 	var height := jump_height if ground_jump else double_jump_height
 	velocity.y = -sqrt(2.0 * gravity * height)
 	jumps_used = 1 if ground_jump else maxi(jumps_used, 1) + 1
@@ -336,6 +450,10 @@ func cut_jump_if_released() -> void:
 
 
 func reset_jump_state() -> void:
+	is_sliding = false
+	slide_remaining = 0.0
+	slide_cooldown_remaining = 0.0
+	set_low_profile(false)
 	apex_assist_active = false
 	dash_buffer_remaining = 0.0
 	cancel_super_charge()
