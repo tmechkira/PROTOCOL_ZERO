@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://berwvfjgvndos"
+path="res://.godot/imported/art_maker_ui_bitmap_64.fnt-69a4367d35882b6c27a30b8dcb624a7c.fontdata"
+
+[deps]
+
+source_file="res://art/hero/source/demo/fonts/art_maker_ui_bitmap_64.fnt"
+dest_files=["res://.godot/imported/art_maker_ui_bitmap_64.fnt-69a4367d35882b6c27a30b8dcb624a7c.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2

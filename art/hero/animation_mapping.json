@@ -1,0 +1,145 @@
+{
+  "idle": {
+    "source": "idle",
+    "frames": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29
+    ],
+    "loop": true
+  },
+  "run": {
+    "source": "run",
+    "frames": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "loop": true
+  },
+  "jump": {
+    "source": "jump",
+    "frames": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "loop": false
+  },
+  "fall": {
+    "source": "jump",
+    "frames": [
+      9,
+      10,
+      11
+    ],
+    "loop": false
+  },
+  "dash": {
+    "source": "run",
+    "frames": [
+      1,
+      2,
+      3
+    ],
+    "loop": true
+  },
+  "super_dash": {
+    "source": "run",
+    "frames": [
+      1,
+      2,
+      3
+    ],
+    "loop": true
+  },
+  "slide": {
+    "source": "roll",
+    "frames": [
+      2
+    ],
+    "loop": false
+  },
+  "super_down": {
+    "source": "jump",
+    "frames": [
+      10
+    ],
+    "loop": false
+  },
+  "wall_slide": {
+    "source": "jump",
+    "frames": [
+      6
+    ],
+    "loop": false
+  },
+  "ledge_grab": {
+    "source": "jump",
+    "frames": [
+      5
+    ],
+    "loop": false
+  },
+  "climb": {
+    "source": "jump",
+    "frames": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "loop": false
+  },
+  "vault": {
+    "source": "roll",
+    "frames": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "loop": false
+  }
+}

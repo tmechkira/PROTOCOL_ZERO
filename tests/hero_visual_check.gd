@@ -1,0 +1,70 @@
+extends SceneTree
+
+var failures := 0
+
+func _initialize() -> void:
+	call_deferred("run_checks")
+
+func check(ok: bool, label: String) -> void:
+	if not ok:
+		failures += 1
+		push_error(label)
+	else:
+		print("PASS ", label)
+
+func run_checks() -> void:
+	var level = load("res://scenes/vault_test.tscn").instantiate()
+	root.add_child(level)
+	var p = level.get_node("Player")
+	for i in range(5):
+		await physics_frame
+		await process_frame
+	var visual = p.get_node("Visual")
+	check(visual is AnimatedSprite2D, "AnimatedSprite2D replaces rectangle")
+	p.set_physics_process(false)
+	visual.set_process(false)
+	var original_shape: Vector2 = p.body_shape.shape.size
+	var original_position: Vector2 = p.position
+	var flags := {"is_super_dashing": "super_dash", "is_slamming": "super_down", "is_dashing": "dash", "is_vaulting": "vault", "is_ledge_climbing": "climb", "is_ledge_hanging": "ledge_grab", "is_low_profile": "slide", "is_wall_sliding": "wall_slide"}
+	for flag in flags:
+		p.set(flag, true)
+		visual.update_visual()
+		check(visual.animation == flags[flag], "State animation: " + flags[flag])
+		p.set(flag, false)
+	p.velocity = Vector2.ZERO
+	visual.update_visual()
+	check(visual.animation == "idle", "Idle animation")
+	p.velocity = Vector2(280, 0)
+	visual.update_visual()
+	check(visual.animation == "run", "Run animation")
+	p.position.y -= 100
+	p.move_and_slide()
+	p.velocity = Vector2(0, -100)
+	visual.update_visual()
+	check(visual.animation == "jump", "Jump animation")
+	p.velocity.y = 100
+	visual.update_visual()
+	check(visual.animation == "fall", "Fall animation")
+	p.facing_direction = -1
+	visual.update_visual()
+	check(visual.flip_h, "Faces left")
+	p.facing_direction = 1
+	visual.update_visual()
+	check(not visual.flip_h, "Faces right")
+	check(p.velocity == Vector2(0, 100) and p.body_shape.shape.size == original_shape, "Visual update leaves velocity and collision unchanged")
+	p.is_dashing = true
+	p.spawn_dash_afterimage()
+	var ghost = level.get_node("DashAfterimage")
+	check(ghost is Sprite2D and ghost.texture != null, "Dash trail uses current sprite frame")
+	p.is_dashing = false
+	for animation in visual.sprite_frames.get_animation_names():
+		check(visual.sprite_frames.get_frame_count(animation) > 0 and visual.sprite_frames.get_frame_texture(animation, 0) != null, "Valid frames: " + animation)
+	p.position = original_position
+	p.velocity = Vector2.ZERO
+	visual.update_visual()
+	if DisplayServer.get_name() != "headless":
+		await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("user://hero_preview.png")
+	print("HERO VISUAL CHECK FAILURES: ", failures)
+	quit(0 if failures == 0 else 1)

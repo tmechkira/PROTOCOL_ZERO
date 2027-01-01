@@ -169,7 +169,7 @@ var vault_saved_speed: float = 0.0
 @onready var charge_bar: ProgressBar = $ChargeBar
 @onready var super_hitbox = $SuperDashHitbox
 @onready var body_shape: CollisionShape2D = $CollisionShape2D
-@onready var body_visual: Polygon2D = $Visual
+@onready var body_visual: AnimatedSprite2D = $Visual
 
 
 func _ready() -> void:
@@ -682,10 +682,12 @@ func process_dash(delta: float, grounded: bool) -> void:
 
 
 func spawn_dash_afterimage() -> void:
-	var ghost := Polygon2D.new()
+	body_visual.update_visual()
+	var ghost := Sprite2D.new()
 	ghost.name = "DashAfterimage"
-	ghost.polygon = body_visual.polygon
-	ghost.color = dash_effect_color
+	ghost.texture = body_visual.sprite_frames.get_frame_texture(body_visual.animation, body_visual.frame)
+	ghost.flip_h = body_visual.flip_h
+	ghost.modulate = dash_effect_color
 	ghost.z_index = -1
 	get_parent().add_child(ghost, true)
 	ghost.global_transform = body_visual.global_transform
@@ -735,12 +737,6 @@ func set_low_profile(short: bool) -> void:
 	body_shape.shape = short_shape if short else standing_shape
 	# Keep the feet at the same world position when the collider shrinks.
 	body_shape.position.y = (full_height - height) * 0.5
-	var top := full_height * 0.5 - height
-	var bottom := full_height * 0.5
-	body_visual.polygon = PackedVector2Array([
-		Vector2(-width * 0.5, top), Vector2(width * 0.5, top),
-		Vector2(width * 0.5, bottom), Vector2(-width * 0.5, bottom)
-	])
 	wall_left.position.y = body_shape.position.y
 	wall_right.position.y = body_shape.position.y
 

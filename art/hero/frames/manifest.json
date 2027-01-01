@@ -1,0 +1,22 @@
+{
+	"idle": {
+		"fps": 16.3636393388435,
+		"frames": 30,
+		"source": "Idle"
+	},
+	"jump": {
+		"fps": 16.3636357685951,
+		"frames": 15,
+		"source": "Jump"
+	},
+	"roll": {
+		"fps": 17.142858122449,
+		"frames": 10,
+		"source": "Roll"
+	},
+	"run": {
+		"fps": 18.0000018000002,
+		"frames": 6,
+		"source": "Run"
+	}
+}
