@@ -120,9 +120,9 @@ display_name = "SLAM HIGH"
 
 [node name="Readout" type="Label" parent="SlamHUD"]
 offset_left = 48.0
-offset_top = 16.0
+offset_top = 122.0
 offset_right = 950.0
-offset_bottom = 48.0
+offset_bottom = 154.0
 mouse_filter = 2
 theme_override_font_sizes/font_size = 18
 text = "SUPER DOWN: press S in the air | Low: 100 px | High: 340 px"

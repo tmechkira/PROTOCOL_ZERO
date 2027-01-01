@@ -427,7 +427,7 @@ func try_grab_ledge(grounded: bool) -> bool:
 		is_wall_sliding = false
 		wall_contact_side = 0
 		facing_direction = side
-		jumps_used = 1
+		jumps_used = max_air_jumps + 1
 		dashes_used = 0
 		dash_cooldown_remaining = 0.0
 		dash_buffer_remaining = 0.0
@@ -843,6 +843,10 @@ func apply_wall_slide(grounded: bool) -> void:
 		wall_contact_side = -1
 	elif right_hit:
 		wall_contact_side = 1
+	# Wall contact consumes air jumps until an actual landing.
+	if wall_contact_side != 0:
+		jumps_used = max_air_jumps + 1
+		coyote_remaining = 0.0
 	# Contact is independent of input; upward movement is still allowed.
 	if wall_contact_side == 0 or velocity.y <= 0.0:
 		return
@@ -874,7 +878,7 @@ func try_wall_jump() -> void:
 	wall_jump_lock_remaining = wall_jump_input_lock
 	apex_assist_active = false
 	coyote_remaining = 0.0
-	jumps_used = 1
+	jumps_used = max_air_jumps + 1
 	# Wall jumps use their full impulse, even after releasing jump.
 	jump_cut_applied = true
 	is_wall_sliding = false

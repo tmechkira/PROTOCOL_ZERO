@@ -41,7 +41,7 @@ func run_checks() -> void:
 	await frames(4)
 	await place(Vector2(283, 468))
 	check(p.is_ledge_hanging and p.ledge_side == 1, "Left edge grabs while falling")
-	check(p.dashes_used == 0 and p.jumps_used == 1 and p.dash_cooldown_remaining == 0, "Grab restores air jump and dashes")
+	check(p.dashes_used == 0 and p.jumps_used == p.max_air_jumps + 1 and p.dash_cooldown_remaining == 0, "Grab blocks air jump and restores dashes")
 	var hang: Vector2 = p.position
 	await frames(30)
 	check(p.position.is_equal_approx(hang), "Hang holds without input")
@@ -61,6 +61,9 @@ func run_checks() -> void:
 	Input.action_press("move_left")
 	await press("jump")
 	check(not p.is_ledge_hanging and p.velocity.x < 0 and p.velocity.y < 0, "Space plus opposite jumps away")
+	var away_velocity: Vector2 = p.velocity
+	p.try_jump(false)
+	check(p.velocity == away_velocity, "No air jump after ledge jump-away")
 	Input.action_release("move_left")
 	await place(Vector2(283, 468), -100)
 	check(not p.is_ledge_hanging, "No grab while rising")
