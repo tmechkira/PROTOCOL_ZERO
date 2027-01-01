@@ -12,6 +12,7 @@ const DUST_SCENE = preload("res://scenes/dust.tscn")
 @export_range(1.01, 5.0) var fall_gravity_multiplier: float = 1.8
 @export_range(1.0, 2000.0) var max_fall_speed: float = 700.0
 @export_range(0, 5) var max_air_jumps: int = 1
+@export_range(1.0, 700.0) var wall_slide_speed: float = 80.0
 @export var dust_enabled: bool = true
 @export_range(1, 64) var dust_amount: int = 18
 @export var dust_lifetime: float = 0.45
@@ -20,6 +21,10 @@ var jumps_used: int = 0
 var coyote_remaining: float = 0.0
 var jump_buffer_remaining: float = 0.0
 var jump_cut_applied: bool = false
+var is_wall_sliding: bool = false
+
+@onready var wall_left: RayCast2D = $WallLeft
+@onready var wall_right: RayCast2D = $WallRight
 
 
 func _physics_process(delta: float) -> void:
@@ -46,8 +51,11 @@ func _physics_process(delta: float) -> void:
 	if pressed or jump_buffer_remaining > 0.0:
 		try_jump(grounded)
 	cut_jump_if_released()
+	apply_wall_slide(grounded)
 
 	move_and_slide()
+	if is_on_floor() or not is_on_wall():
+		is_wall_sliding = false
 
 	if is_on_floor():
 		jumps_used = 0
@@ -57,6 +65,21 @@ func _physics_process(delta: float) -> void:
 		if jump_buffer_remaining > 0.0:
 			try_jump(true)
 			cut_jump_if_released()
+
+
+func apply_wall_slide(grounded: bool) -> void:
+	is_wall_sliding = false
+	var direction := Input.get_axis("move_left", "move_right")
+	if grounded or velocity.y <= 0.0 or is_zero_approx(direction):
+		return
+	var ray := wall_left if direction < 0.0 else wall_right
+	ray.force_raycast_update()
+	if not ray.is_colliding():
+		return
+	if ray.get_collision_normal().x * signf(direction) > -0.9:
+		return
+	velocity.y = minf(velocity.y, wall_slide_speed)
+	is_wall_sliding = true
 
 
 func try_jump(grounded: bool) -> void:
@@ -80,6 +103,7 @@ func cut_jump_if_released() -> void:
 
 
 func reset_jump_state() -> void:
+	is_wall_sliding = false
 	jumps_used = 0
 	coyote_remaining = 0.0
 	jump_buffer_remaining = 0.0
