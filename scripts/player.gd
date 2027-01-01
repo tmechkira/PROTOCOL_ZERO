@@ -44,6 +44,12 @@ signal slam_impacted(height: float, damage: float, radius: float)
 @export_range(50.0, 800.0) var ledge_climb_speed: float = 180.0
 @export_range(0.1, 1.0) var ledge_regrab_delay: float = 0.35
 
+@export_group("Vault")
+@export_range(1.0, 120.0) var max_vault_height: float = 56.0
+@export_range(0.05, 1.0) var vault_duration: float = 0.3
+@export_range(1.0, 300.0) var vault_max_width: float = 96.0
+@export_range(1.0, 500.0) var vault_min_run_speed: float = 120.0
+
 @export_group("Dash")
 @export_range(1.0, 2000.0) var dash_speed: float = 700.0
 @export_range(0.01, 1.0) var dash_duration: float = 0.16
@@ -145,8 +151,17 @@ var ledge_cooldown_remaining: float = 0.0
 var ledge_stand_position: Vector2
 var ledge_corner_position: Vector2
 var ledge_support: Node2D
+var is_vaulting: bool = false
+var vault_points: Array[Vector2] = []
+var vault_segment: int = 0
+var vault_path_speed: float = 0.0
+var vault_saved_speed: float = 0.0
 
 @onready var wall_left: RayCast2D = $WallLeft
+@onready var vault_front: RayCast2D = $VaultFront
+@onready var vault_top: RayCast2D = $VaultTop
+@onready var vault_back: RayCast2D = $VaultBack
+@onready var vault_landing: RayCast2D = $VaultLanding
 @onready var ledge_wall: RayCast2D = $LedgeWall
 @onready var ledge_head: RayCast2D = $LedgeHead
 @onready var ledge_top: RayCast2D = $LedgeTop
@@ -165,6 +180,9 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if is_vaulting:
+		process_vault(delta)
+		return
 	ledge_cooldown_remaining = maxf(ledge_cooldown_remaining - delta, 0.0)
 	if is_ledge_hanging or is_ledge_climbing:
 		process_ledge(delta)
@@ -242,6 +260,9 @@ func _physics_process(delta: float) -> void:
 		else:
 			try_jump(grounded)
 	cut_jump_if_released()
+	if try_start_vault(grounded, direction, delta):
+		process_vault(delta)
+		return
 	if try_grab_ledge(grounded):
 		return
 	apply_wall_slide(grounded)
@@ -268,6 +289,92 @@ func _physics_process(delta: float) -> void:
 			cut_jump_if_released()
 		if dash_buffer_remaining > 0.0 and velocity.y >= 0.0:
 			try_dash(true)
+
+
+func configure_vault_ray(ray: RayCast2D, origin: Vector2, target: Vector2) -> void:
+	ray.global_position = origin
+	ray.target_position = target
+	ray.collision_mask = collision_mask
+	ray.force_raycast_update()
+
+
+func try_start_vault(grounded: bool, direction: float, delta: float) -> bool:
+	if not grounded or velocity.y < 0.0 or is_low_profile or is_sliding or is_dashing or is_super_dashing or is_super_charging or is_slamming or is_ledge_hanging or is_ledge_climbing:
+		return false
+	if absf(velocity.x) < vault_min_run_speed or direction * velocity.x <= 0.0:
+		return false
+	var side := signf(velocity.x)
+	var half := standing_shape.size * 0.5
+	var feet_y := global_position.y + half.y
+	var reach := half.x + absf(velocity.x) * delta + 4.0
+	configure_vault_ray(vault_front, Vector2(global_position.x, feet_y - 2.0), Vector2(side * reach, 0.0))
+	if not vault_front.is_colliding() or vault_front.get_collision_normal().x * side > -0.9:
+		return false
+	var obstacle := vault_front.get_collider()
+	var near_x := vault_front.get_collision_point().x
+	configure_vault_ray(vault_top, Vector2(near_x + side, feet_y - max_vault_height - 2.0), Vector2(0.0, max_vault_height + 2.0))
+	if not vault_top.is_colliding() or vault_top.get_collider() != obstacle or vault_top.get_collision_normal().y > -0.9:
+		return false
+	var top_y := vault_top.get_collision_point().y
+	var height := feet_y - top_y
+	if height <= 0.0 or height > max_vault_height + 0.1:
+		return false
+	# Cast back from beyond the maximum width: a wide wall is never a vault.
+	configure_vault_ray(vault_back, Vector2(near_x + side * (vault_max_width + 2.0), feet_y - 2.0), Vector2(-side * (vault_max_width + 2.0), 0.0))
+	if not vault_back.is_colliding() or vault_back.get_collider() != obstacle or vault_back.get_collision_normal().x * side < 0.9:
+		return false
+	var far_x := vault_back.get_collision_point().x
+	if absf(far_x - near_x) > vault_max_width:
+		return false
+	var end_x := far_x + side * (half.x + 2.0)
+	# Require supported ground on both sides of the landing footprint.
+	for offset in [-half.x + 1.0, half.x - 1.0]:
+		configure_vault_ray(vault_landing, Vector2(end_x + offset, feet_y - 4.0), Vector2(0.0, 8.0))
+		if not vault_landing.is_colliding() or vault_landing.get_collision_normal().y > -0.9:
+			return false
+	var up := Vector2(global_position.x, top_y - half.y - 2.0)
+	var across := Vector2(end_x, up.y)
+	var end := Vector2(end_x, global_position.y - 1.0)
+	var previous := global_position
+	var length := 0.0
+	var points: Array[Vector2] = [up, across, end]
+	for point in points:
+		if not ledge_space_clear(point) or not ledge_path_clear(previous, point):
+			return false
+		length += previous.distance_to(point)
+		previous = point
+	vault_points = points
+	vault_segment = 0
+	vault_path_speed = length / maxf(vault_duration, 0.05)
+	vault_saved_speed = velocity.x
+	is_vaulting = true
+	velocity = Vector2.ZERO
+	jump_buffer_remaining = 0.0
+	coyote_remaining = 0.0
+	apex_assist_active = false
+	return true
+
+
+func process_vault(delta: float) -> void:
+	var distance := vault_path_speed * delta
+	while distance > 0.0 and vault_segment < vault_points.size():
+		var target := vault_points[vault_segment]
+		var remaining := global_position.distance_to(target)
+		var step := minf(distance, remaining)
+		var motion := global_position.direction_to(target) * step
+		# Keep collisions enabled, including when a new obstacle enters the path.
+		if move_and_collide(motion) != null:
+			is_vaulting = false
+			velocity = Vector2.ZERO
+			vault_points.clear()
+			return
+		distance -= step
+		if global_position.distance_to(target) < 0.01:
+			vault_segment += 1
+	if vault_segment >= vault_points.size():
+		is_vaulting = false
+		velocity = Vector2(vault_saved_speed, 0.0)
+		vault_points.clear()
 
 
 func ledge_space_clear(at: Vector2) -> bool:
@@ -806,6 +913,9 @@ func cut_jump_if_released() -> void:
 
 
 func reset_jump_state() -> void:
+	is_vaulting = false
+	vault_points.clear()
+	vault_segment = 0
 	is_ledge_hanging = false
 	is_ledge_climbing = false
 	ledge_climb_across = false

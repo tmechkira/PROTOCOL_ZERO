@@ -60,3 +60,15 @@ exclude_parent = true
 
 [node name="LedgeTop" type="RayCast2D" parent="."]
 exclude_parent = true
+
+[node name="VaultFront" type="RayCast2D" parent="."]
+exclude_parent = true
+
+[node name="VaultTop" type="RayCast2D" parent="."]
+exclude_parent = true
+
+[node name="VaultBack" type="RayCast2D" parent="."]
+exclude_parent = true
+
+[node name="VaultLanding" type="RayCast2D" parent="."]
+exclude_parent = true

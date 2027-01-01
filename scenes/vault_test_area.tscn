@@ -1,0 +1,63 @@
+[gd_scene load_steps=4 format=3]
+
+[sub_resource type="RectangleShape2D" id="Low"]
+size = Vector2(40, 24)
+
+[sub_resource type="RectangleShape2D" id="Medium"]
+size = Vector2(40, 48)
+
+[sub_resource type="RectangleShape2D" id="Tall"]
+size = Vector2(40, 112)
+
+[node name="VaultTestArea" type="Node2D"]
+
+[node name="Low" type="StaticBody2D" parent="."]
+position = Vector2(300, 556.0)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Low"]
+shape = SubResource("Low")
+
+[node name="Visual" type="Polygon2D" parent="Low"]
+polygon = PackedVector2Array(-20, -12.0, 20, -12.0, 20, 12.0, -20, 12.0)
+color = Color(0.25, 0.65, 0.6, 1)
+
+[node name="Label" type="Label" parent="Low"]
+offset_left = -45.0
+offset_top = -47.0
+text = "LOW 24px"
+
+[node name="Medium" type="StaticBody2D" parent="."]
+position = Vector2(550, 544.0)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Medium"]
+shape = SubResource("Medium")
+
+[node name="Visual" type="Polygon2D" parent="Medium"]
+polygon = PackedVector2Array(-20, -24.0, 20, -24.0, 20, 24.0, -20, 24.0)
+color = Color(0.25, 0.65, 0.6, 1)
+
+[node name="Label" type="Label" parent="Medium"]
+offset_left = -45.0
+offset_top = -59.0
+text = "MEDIUM 48px"
+
+[node name="Tall" type="StaticBody2D" parent="."]
+position = Vector2(820, 512.0)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Tall"]
+shape = SubResource("Tall")
+
+[node name="Visual" type="Polygon2D" parent="Tall"]
+polygon = PackedVector2Array(-20, -56.0, 20, -56.0, 20, 56.0, -20, 56.0)
+color = Color(0.25, 0.65, 0.6, 1)
+
+[node name="Label" type="Label" parent="Tall"]
+offset_left = -45.0
+offset_top = -91.0
+text = "TALL 112px"
+
+[node name="Instructions" type="Label" parent="."]
+position = Vector2(90, 80)
+text = "VAULT: hold LEFT / RIGHT to run over low obstacles
+24px and 48px: automatic vault | 112px: wall
+No jump button needed. Default max height: 56px"
