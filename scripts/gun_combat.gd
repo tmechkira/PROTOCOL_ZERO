@@ -165,7 +165,7 @@ func reset_gun() -> void:
 
 func update_counter() -> void:
 	if not equipped:
-		ammo_label.text = "SWORD  |  Q: pistol  |  TAB: wheel"
+		ammo_label.text = "SWORD  |  F: attack  |  TAB: wheel"
 		return
 	var title := "RIFLE" if is_rifle else "PISTOL"
 	var hint := "T: reload"

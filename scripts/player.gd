@@ -39,6 +39,7 @@ signal slam_impacted(height: float, damage: float, radius: float)
 @export_range(0.0, 0.5) var wall_jump_input_lock: float = 0.15
 
 @export_group("Ledge")
+@export var catch_walk_off := true
 @export_range(1.0, 20.0) var ledge_reach: float = 6.0
 @export_range(8.0, 40.0) var ledge_hang_offset: float = 20.0
 @export_range(50.0, 800.0) var ledge_climb_speed: float = 180.0
@@ -151,6 +152,8 @@ var ledge_cooldown_remaining: float = 0.0
 var ledge_stand_position: Vector2
 var ledge_corner_position: Vector2
 var ledge_support: Node2D
+var walk_off_side := 0
+var walk_off_feet := Vector2.ZERO
 var is_vaulting: bool = false
 var vault_points: Array[Vector2] = []
 var vault_segment: int = 0
@@ -272,11 +275,23 @@ func _physics_process(delta: float) -> void:
 	if try_start_vault(grounded, direction, delta):
 		process_vault(delta)
 		return
+	# Give a late ground jump priority over catching the lip behind us.
+	if walk_off_side != 0:
+		if grounded or velocity.y < 0.0 or is_low_profile or Input.is_action_pressed("slide"):
+			walk_off_side = 0
+		elif coyote_remaining <= 0.0:
+			var side := walk_off_side
+			walk_off_side = 0
+			if try_grab_ledge(false, side):
+				return
 	if try_grab_ledge(grounded):
 		return
 	apply_wall_slide(grounded)
 
 	move_and_slide()
+	if catch_walk_off and grounded and not is_on_floor() and velocity.y >= 0.0 and not is_low_profile and not is_zero_approx(velocity.x):
+		walk_off_side = -int(signf(velocity.x))
+		walk_off_feet = global_position + Vector2.DOWN * standing_shape.size.y * 0.5
 	if is_sliding and (is_on_wall() or not is_on_floor()):
 		end_slide()
 	if is_low_profile and not is_sliding:
@@ -399,34 +414,58 @@ func ledge_path_clear(from: Vector2, to: Vector2) -> bool:
 	return not test_move(Transform2D(0.0, from), to - from)
 
 
-func try_grab_ledge(grounded: bool) -> bool:
+func unsafe_ledge(support: Node, edge: Vector2, side: int) -> bool:
+	if support.is_in_group("trap") or support.is_in_group("no_ledge_grab"):
+		return true
+	# Also reject trigger areas across the landing and hanging positions.
+	var query := PhysicsShapeQueryParameters2D.new()
+	var box := RectangleShape2D.new()
+	box.size = standing_shape.size * 2.0
+	query.shape = box
+	query.transform = Transform2D(0.0, edge + Vector2(side, 0))
+	query.collide_with_areas = true
+	query.exclude = [get_rid()]
+	for hit in get_world_2d().direct_space_state.intersect_shape(query):
+		if hit.collider.is_in_group("trap"):
+			return true
+	return false
+
+
+func try_grab_ledge(grounded: bool, from_top := 0) -> bool:
 	if grounded or velocity.y <= 0.0 or is_low_profile or is_dashing or is_super_dashing or is_slamming or ledge_cooldown_remaining > 0.0 or wall_jump_lock_remaining > 0.0:
 		return false
 	var half := standing_shape.size * 0.5
 	for side in [int(facing_direction), -int(facing_direction)]:
-		ledge_wall.position = Vector2.ZERO
+		if from_top != 0 and side != from_top:
+			continue
+		ledge_wall.global_position = global_position if from_top == 0 else walk_off_feet + Vector2.DOWN * 4.0
 		ledge_wall.target_position = Vector2(side * (half.x + ledge_reach), 0.0)
-		ledge_head.position = Vector2(0.0, -half.y - ledge_reach)
+		ledge_head.global_position = ledge_wall.global_position - Vector2.DOWN * (half.y + ledge_reach)
 		ledge_head.target_position = ledge_wall.target_position
 		ledge_wall.force_raycast_update()
 		ledge_head.force_raycast_update()
 		if not ledge_wall.is_colliding() or ledge_head.is_colliding():
 			continue
-		if ledge_wall.get_collision_normal().x * side > -0.9:
+		if ledge_wall.get_collision_normal().x * side > -0.9999:
 			continue
 		var edge_x := ledge_wall.get_collision_point().x
-		ledge_top.global_position = Vector2(edge_x + side * 2.0, global_position.y - half.y - ledge_reach)
+		ledge_top.global_position = Vector2(edge_x + side * 2.0, ledge_head.global_position.y)
 		ledge_top.target_position = Vector2(0.0, half.y + ledge_reach)
 		ledge_top.force_raycast_update()
-		if not ledge_top.is_colliding() or ledge_top.get_collision_normal().y > -0.9 or ledge_top.get_collider() != ledge_wall.get_collider():
+		if not ledge_top.is_colliding() or ledge_top.get_collision_normal().y > -0.9999 or ledge_top.get_collider() != ledge_wall.get_collider():
 			continue
 		var top_y := ledge_top.get_collision_point().y
+		if from_top != 0 and (absf(top_y - walk_off_feet.y) > 1.0 or global_position.distance_to(walk_off_feet - Vector2.DOWN * half.y) > half.x * 3.0):
+			continue
+		if unsafe_ledge(ledge_top.get_collider(), Vector2(edge_x, top_y), side):
+			continue
 		var hang := Vector2(edge_x - side * (half.x + 1.0), top_y + ledge_hang_offset)
 		var stand := Vector2(edge_x + side * (half.x + 1.0), top_y - half.y - 1.0)
 		var corner := Vector2(hang.x, stand.y)
 		if not ledge_space_clear(hang) or not ledge_space_clear(stand) or not ledge_path_clear(global_position, hang) or not ledge_path_clear(hang, corner) or not ledge_path_clear(corner, stand):
 			continue
 		ledge_support = ledge_top.get_collider() as Node2D
+		walk_off_side = 0
 		ledge_side = side
 		ledge_stand_position = stand
 		ledge_corner_position = corner
@@ -934,6 +973,7 @@ func reset_jump_state() -> void:
 	ledge_climb_across = false
 	ledge_cooldown_remaining = 0.0
 	ledge_support = null
+	walk_off_side = 0
 	wall_contact_side = 0
 	is_slamming = false
 	slam_start_y = global_position.y

@@ -30,7 +30,10 @@ cartoon figure with dark hair/clothing, not that final design.
   down + F in air also invokes it. Camera shake respects level bounds.
 - Automatic wall slide; wall jump away; brief input lock; no same-wall spam;
   alternating walls remain climbable. **Air jump is consumed at wall contact**.
-- Falling ledge grab with RayCast2D and body/path clearance; up/Space climbs,
+- Falling ledge grab with RayCast2D and body/path clearance. Catch Walk Off
+  catches a straight corner behind the player after the late jump window.
+  Exclude traps with the trap group on the body or nearby Area2D.
+  Use no_ledge_grab on a platform to disable grabbing. Up/Space climbs,
   down drops, opposite + Space jumps away. Grab restores dashes, not air jumps.
 - Automatic vault over short, narrow obstacles only when a collision-free path
   and supported landing exist. Retains incoming horizontal speed afterward.

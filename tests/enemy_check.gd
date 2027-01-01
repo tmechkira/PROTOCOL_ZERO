@@ -66,11 +66,19 @@ func run() -> void:
 	check(await wait_state(bot.State.ATTACK, 45), "Second warning")
 	await ticks(38)
 	check(hp.current_health == 90, "One hit damages player through Health")
-	await setup(50)
-	Input.action_press("attack")
-	await ticks(2)
-	Input.action_release("attack")
-	check(await wait_state(bot.State.HURT, 12) and bot.health.current_health == 85 and bot.velocity.x > 0, "Sword damage and knockback")
+	for side in [1, -1]:
+		await setup(50 * side)
+		p.facing_direction = side
+		var key := InputEventKey.new()
+		key.physical_keycode = KEY_F
+		key.pressed = true
+		Input.parse_input_event(key)
+		Input.flush_buffered_events()
+		await ticks(2)
+		key.pressed = false
+		Input.parse_input_event(key)
+		Input.flush_buffered_events()
+		check(await wait_state(bot.State.HURT, 12) and bot.health.current_health == 85 and bot.velocity.x * side > 0, "F deals 15 and pushes robot, side " + str(side))
 	await setup(170)
 	var gun = p.get_node("GunCombat")
 	for weapon in [gun.Weapon.PISTOL, gun.Weapon.RIFLE]:

@@ -76,6 +76,6 @@ player = NodePath("../Player")
 
 [node name="Instructions" type="Label" parent="."]
 position = Vector2(350, 38)
-text = "GROUND ROBOT    /    Jump across the gap to engage
+text = "Walk off to hang, W to climb. Jump across the gap to fight.
 Red warning: move away or jump before the line fills.
-F: sword    |    Q / Tab: weapons    |    Hold E: super dash    |    S: slam"
+Face the robot and tap F for sword strikes. Q / Tab: weapons"

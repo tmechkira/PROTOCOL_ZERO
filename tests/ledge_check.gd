@@ -34,6 +34,15 @@ func press(action: String) -> void:
 	Input.action_release(action)
 	await frames(1)
 
+func walk_off(action: String) -> void:
+	await place(Vector2(360, 419), 0)
+	Input.action_press(action)
+	for i in 36:
+		await physics_frame
+		if not p.is_on_floor():
+			break
+	Input.action_release(action)
+
 func run_checks() -> void:
 	var level = load("res://scenes/ledge_test.tscn").instantiate()
 	root.add_child(level)
@@ -84,5 +93,37 @@ func run_checks() -> void:
 	await place(Vector2(283, 468))
 	p.reset_jump_state()
 	check(not p.is_ledge_hanging and not p.is_ledge_climbing, "Respawn clears ledge states")
+	for action in ["move_left", "move_right"]:
+		await walk_off(action)
+		await frames(14)
+		check(p.is_ledge_hanging and p.ledge_side == (1 if action == "move_left" else -1), "Catch straight edge from above: " + action)
+		await press("dash_up")
+		await frames(32)
+		check(p.is_on_floor() and p.position.y < 421, "Climb back after walk-off")
+	await walk_off("move_right")
+	await press("jump")
+	check(p.velocity.y < 0 and not p.is_ledge_hanging and p.jumps_used == 1, "Late ground jump wins over catch")
+	var ledge = level.get_node("Ledges/LowLedge")
+	ledge.add_to_group("trap")
+	await walk_off("move_left")
+	await frames(20)
+	check(not p.is_ledge_hanging and p.position.y > 470, "Walk off trap without catching")
+	await place(Vector2(283, 468))
+	check(not p.is_ledge_hanging, "No falling grab on trap")
+	ledge.remove_from_group("trap")
+	var spikes := Area2D.new()
+	spikes.add_to_group("trap")
+	var hitbox := CollisionShape2D.new()
+	hitbox.shape = RectangleShape2D.new()
+	spikes.add_child(hitbox)
+	level.add_child(spikes)
+	spikes.global_position = Vector2(310, 442)
+	await walk_off("move_left")
+	await frames(20)
+	check(not p.is_ledge_hanging and p.position.y > 470, "Trap area on a normal platform blocks catch")
+	spikes.queue_free()
+	ledge.rotation = 0.08
+	await place(Vector2(283, 468))
+	check(not p.is_ledge_hanging, "No grab on sloped lip")
 	print("LEDGE CHECK FAILURES: ", failures)
 	quit(0 if failures == 0 else 1)
