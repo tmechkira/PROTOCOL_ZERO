@@ -34,7 +34,28 @@ func run_checks() -> void:
 	p.velocity = Vector2.ZERO
 	visual.update_visual()
 	check(visual.animation == "idle", "Idle animation")
+	var gun = p.get_node("GunCombat")
+	p.facing_direction = -1
+	gun.weapon = gun.Weapon.PISTOL
+	gun.aim = Vector2.RIGHT
+	check(gun.try_shoot(), "Pistol fires while standing")
+	visual.update_visual()
+	check(not visual.flip_h and p.facing_direction == -1, "Pistol shot faces right without changing movement facing")
+	gun.flash_remaining = 0.0
+	gun.weapon = gun.Weapon.RIFLE
+	p.facing_direction = 1
 	p.velocity = Vector2(280, 0)
+	Input.action_press("shoot")
+	gun.aim = Vector2(-1, -1).normalized()
+	visual.update_visual()
+	check(visual.flip_h and p.velocity.x == 280, "Held rifle fire faces left while running right")
+	gun.aim = gun.quantize_aim(Vector2.DOWN * 100)
+	visual.update_visual()
+	check(visual.flip_h, "Vertical fire keeps the previous side")
+	Input.action_release("shoot")
+	visual.update_visual()
+	check(not visual.flip_h, "Movement controls facing after firing")
+	gun.weapon = gun.Weapon.SWORD
 	visual.update_visual()
 	check(visual.animation == "run", "Run animation")
 	p.position.y -= 100

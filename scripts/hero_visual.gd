@@ -2,6 +2,7 @@ extends AnimatedSprite2D
 
 # Presentation only. Never writes to the player's velocity, position or shapes.
 @onready var player = get_parent()
+@onready var gun = player.get_node("GunCombat")
 
 func _process(_delta: float) -> void:
 	update_visual()
@@ -28,7 +29,12 @@ func update_visual() -> void:
 		state = &"jump" if player.velocity.y < 0.0 else &"fall"
 	elif absf(player.velocity.x) > 5.0:
 		state = &"run"
-	flip_h = player.facing_direction < 0.0
+	# Firing can face opposite the movement direction. Vertical aim keeps the last side.
+	if gun.can_fire() and (Input.is_action_pressed("shoot") or gun.flash_remaining > 0.0):
+		if not is_zero_approx(gun.aim.x):
+			flip_h = gun.aim.x < 0.0
+	else:
+		flip_h = player.facing_direction < 0.0
 	if animation != state or not is_playing():
 		# Finished one-shot poses stay on their last frame until the state changes.
 		if animation != state or sprite_frames.get_animation_loop(state):
