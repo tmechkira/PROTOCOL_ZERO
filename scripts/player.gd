@@ -99,6 +99,7 @@ var jump_buffer_remaining: float = 0.0
 var jump_cut_applied: bool = false
 var apex_assist_active: bool = false
 var is_wall_sliding: bool = false
+var wall_contact_side: int = 0
 var wall_jump_lock_remaining: float = 0.0
 var last_wall_jump_side: int = 0
 var last_wall_jump_id: int = 0
@@ -215,7 +216,7 @@ func _physics_process(delta: float) -> void:
 
 	apply_wall_slide(grounded)
 	if pressed or jump_buffer_remaining > 0.0:
-		if is_wall_sliding:
+		if not grounded and wall_contact_side != 0 and wall_jump_lock_remaining <= 0.0:
 			try_wall_jump()
 		else:
 			try_jump(grounded)
@@ -227,8 +228,7 @@ func _physics_process(delta: float) -> void:
 		end_slide()
 	if is_low_profile and not is_sliding:
 		try_stand_up()
-	if is_on_floor() or not is_on_wall():
-		is_wall_sliding = false
+	apply_wall_slide(is_on_floor())
 
 	if is_on_floor():
 		apex_assist_active = false
@@ -597,21 +597,30 @@ func process_super_dash(delta: float, grounded: bool) -> void:
 
 func apply_wall_slide(grounded: bool) -> void:
 	is_wall_sliding = false
-	var direction := Input.get_axis("move_left", "move_right")
-	if is_low_profile or grounded or velocity.y <= 0.0 or is_zero_approx(direction) or wall_jump_lock_remaining > 0.0:
+	wall_contact_side = 0
+	if is_low_profile or grounded or wall_jump_lock_remaining > 0.0:
 		return
-	var ray := wall_left if direction < 0.0 else wall_right
-	ray.force_raycast_update()
-	if not ray.is_colliding():
-		return
-	if ray.get_collision_normal().x * signf(direction) > -0.9:
+	wall_left.force_raycast_update()
+	wall_right.force_raycast_update()
+	var left_hit := wall_left.is_colliding() and wall_left.get_collision_normal().x > 0.9
+	var right_hit := wall_right.is_colliding() and wall_right.get_collision_normal().x < -0.9
+	if left_hit and right_hit:
+		wall_contact_side = -1 if facing_direction < 0.0 else 1
+	elif left_hit:
+		wall_contact_side = -1
+	elif right_hit:
+		wall_contact_side = 1
+	# Contact is independent of input; upward movement is still allowed.
+	if wall_contact_side == 0 or velocity.y <= 0.0:
 		return
 	velocity.y = minf(velocity.y, wall_slide_speed)
 	is_wall_sliding = true
 
 
 func try_wall_jump() -> void:
-	var side := -1 if Input.get_axis("move_left", "move_right") < 0.0 else 1
+	var side := wall_contact_side
+	if side == 0:
+		return
 	var ray := wall_left if side < 0 else wall_right
 	var wall := ray.get_collider()
 	jump_buffer_remaining = 0.0
@@ -624,6 +633,10 @@ func try_wall_jump() -> void:
 	last_wall_jump_id = wall_id
 	cancel_super_charge()
 	facing_direction = -side
+	dashes_used = 0
+	dash_cooldown_remaining = 0.0
+	dash_buffer_remaining = 0.0
+	dash_chain_queued = false
 	velocity = Vector2(-side * wall_jump_force_x, -wall_jump_force_y)
 	wall_jump_lock_remaining = wall_jump_input_lock
 	apex_assist_active = false
@@ -632,6 +645,7 @@ func try_wall_jump() -> void:
 	# Wall jumps use their full impulse, even after releasing jump.
 	jump_cut_applied = true
 	is_wall_sliding = false
+	wall_contact_side = 0
 	spawn_dust()
 
 
@@ -662,6 +676,7 @@ func cut_jump_if_released() -> void:
 
 
 func reset_jump_state() -> void:
+	wall_contact_side = 0
 	is_slamming = false
 	slam_start_y = global_position.y
 	slam_cooldown_remaining = 0.0

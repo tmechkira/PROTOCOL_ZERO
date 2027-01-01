@@ -1,0 +1,35 @@
+[gd_scene load_steps=2 format=3]
+
+[sub_resource type="RectangleShape2D" id="PillarShape"]
+size = Vector2(40, 408)
+
+[node name="WallJumpPillars" type="Node2D"]
+
+[node name="LeftPillar" type="StaticBody2D" parent="."]
+position = Vector2(-120, 0)
+
+[node name="Visual" type="Polygon2D" parent="LeftPillar"]
+polygon = PackedVector2Array(-20, -204, 20, -204, 20, 204, -20, 204)
+color = Color(0.28, 0.43, 0.55, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LeftPillar"]
+shape = SubResource("PillarShape")
+
+[node name="RightPillar" type="StaticBody2D" parent="."]
+position = Vector2(120, 0)
+
+[node name="Visual" type="Polygon2D" parent="RightPillar"]
+polygon = PackedVector2Array(-20, -204, 20, -204, 20, 204, -20, 204)
+color = Color(0.28, 0.43, 0.55, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RightPillar"]
+shape = SubResource("PillarShape")
+
+[node name="Label" type="Label" parent="."]
+offset_left = -200.0
+offset_top = -236.0
+offset_right = 200.0
+offset_bottom = -210.0
+mouse_filter = 2
+text = "WALL JUMP: alternate walls + SPACE"
+horizontal_alignment = 1
