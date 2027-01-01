@@ -29,8 +29,8 @@ func update_visual() -> void:
 		state = &"jump" if player.velocity.y < 0.0 else &"fall"
 	elif absf(player.velocity.x) > 5.0:
 		state = &"run"
-	# Firing can face opposite the movement direction. Vertical aim keeps the last side.
-	if gun.can_fire() and (Input.is_action_pressed("shoot") or gun.flash_remaining > 0.0):
+	# Face the gun even before firing. Vertical aim keeps the last side.
+	if gun.can_fire():
 		if not is_zero_approx(gun.aim.x):
 			flip_h = gun.aim.x < 0.0
 	else:

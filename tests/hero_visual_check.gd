@@ -38,12 +38,17 @@ func run_checks() -> void:
 	p.facing_direction = -1
 	gun.weapon = gun.Weapon.PISTOL
 	gun.aim = Vector2.RIGHT
+	visual.update_visual()
+	check(not visual.flip_h and gun.shots_fired == 0, "Idle pistol faces right before shooting")
 	check(gun.try_shoot(), "Pistol fires while standing")
 	visual.update_visual()
 	check(not visual.flip_h and p.facing_direction == -1, "Pistol shot faces right without changing movement facing")
 	gun.flash_remaining = 0.0
 	gun.weapon = gun.Weapon.RIFLE
 	p.facing_direction = 1
+	gun.aim = Vector2.LEFT
+	visual.update_visual()
+	check(visual.flip_h and p.velocity == Vector2.ZERO and p.facing_direction == 1, "Idle rifle faces left without firing or moving")
 	p.velocity = Vector2(280, 0)
 	Input.action_press("shoot")
 	gun.aim = Vector2(-1, -1).normalized()
@@ -53,10 +58,12 @@ func run_checks() -> void:
 	visual.update_visual()
 	check(visual.flip_h, "Vertical fire keeps the previous side")
 	Input.action_release("shoot")
+	gun.aim = Vector2.LEFT
 	visual.update_visual()
-	check(not visual.flip_h, "Movement controls facing after firing")
+	check(visual.flip_h, "Aim controls facing after releasing fire")
 	gun.weapon = gun.Weapon.SWORD
 	visual.update_visual()
+	check(not visual.flip_h, "Sword restores movement facing")
 	check(visual.animation == "run", "Run animation")
 	p.position.y -= 100
 	p.move_and_slide()
