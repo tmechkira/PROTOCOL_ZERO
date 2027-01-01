@@ -1,0 +1,20 @@
+extends Node2D
+
+@export var respawn_y: float = 800.0
+
+@onready var player: CharacterBody2D = $Player
+@onready var camera: Camera2D = $Player/Camera2D
+
+var start_position: Vector2
+
+
+func _ready() -> void:
+	start_position = player.global_position
+
+
+func _physics_process(_delta: float) -> void:
+	if player.global_position.y > respawn_y:
+		player.global_position = start_position
+		player.velocity = Vector2.ZERO
+		camera.reset_smoothing()
+		camera.force_update_scroll()
