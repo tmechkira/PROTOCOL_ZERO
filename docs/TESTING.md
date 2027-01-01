@@ -11,7 +11,7 @@ PowerShell example — replace the executable path:
 ```powershell
 $godotExe = 'C:\path\to\Godot_console.exe'
 & $godotExe --headless --path . --editor --import --quit
-& $godotExe --path . res://scenes/loot_test.tscn
+& $godotExe --path . res://scenes/area_01.tscn
 ```
 
 In the editor: F5 runs `scenes/test_level.tscn`; F6 runs the open scene.
@@ -33,9 +33,19 @@ Do not commit the generated `.godot/` folder.
 | `scenes/enemy_test.tscn` | Watch patrol turn at the gap, jump across, dodge the red warning, check hearts and knockback. Restart with F6 after the robot dies. |
 | `scenes/death_test.tscn` | Cross the gap and touch the beacon. Lose all HP, check input lock, full hearts, blinking, enemy reset, then drop into the gap to test immediate return. |
 | `scenes/loot_test.tscn` | Kill robot, collect parts on foot, equip via Q/Tab, press G at station. Check costs, level cap and retained upgrades after falling. |
+| `scenes/area_01.tscn` | Reach Terminus, check both beacons, G station and escalating patrols. Health debug keys are disabled here. |
+
+The full route uses a longer timeout. Run it separately from short checks.
+
+```powershell
+& $godotExe --headless --fixed-fps 60 --path . --script res://tests/area_01_check.gd --quit-after 14000
+```
+
+Require `AREA 01 CHECK FAILURES: 0` and all traversal checks. The input replay
+runs past enemies without stopping to fight. It measures traversal, not first-play duration.
 
 All scenes use the same player resource. Hearts and ammo are in a CanvasLayer at
-top left. H/J/R health testing is enabled by default in these levels.
+top left. H/J/R health testing is enabled in the test scenes and disabled in Area 01.
 
 ## Committed automated tests
 

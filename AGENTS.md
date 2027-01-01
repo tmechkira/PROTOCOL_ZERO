@@ -54,8 +54,9 @@ other projects. The user's latest instructions override older project notes.
 ## Current stopping point
 
 Pistol and rifle accepted. Hold Tab and move to equip instantly. Release to close.
-Step 20 and Step 21 accepted. Basic loot and weapon upgrades await testing in
-scenes/loot_test.tscn. G near the station upgrades the equipped weapon.
+Step 20, Step 21 and basic loot/upgrades tested by the user. G upgrades the equipped
+weapon near the station. Area 01 awaits testing in scenes/area_01.tscn.
+The final arena is intentionally empty. No boss has been added.
 Resources, upgrades and checkpoints last for the current run.
 Fire/electric swords and the pilotable robot/robot HUD are also NOT implemented.
 Do not interpret old plans or the user's phrase "keep robot HUD" as proof that

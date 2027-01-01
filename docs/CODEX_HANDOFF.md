@@ -1,6 +1,6 @@
 # Codex handoff — Protocol Zero
 
-Step 21 accepted. Basic loot and weapon upgrades implemented, awaiting player test.
+Basic loot and upgrades tested. Area 01 implemented, awaiting player feedback.
 Steps 18 and 19 remain unimplemented.
 Use `git log` and actual code as the current source of truth.
 
@@ -93,9 +93,15 @@ cartoon figure with dark hair/clothing, not that final design.
   Player/WeaponUpgrades keeps costs, bonuses, levels and resources during this run.
   Respawn preserves purchases and refills the upgraded magazine. See [loot.md](loot.md).
 
+- Area 01 (Ash Street) uses the existing player, camera, robot, checkpoint,
+  upgrade station and level logic. The Windows launcher opens scenes/area_01.tscn.
+  The 38,800 px route includes six patrol encounters with ten robots, checkpoints
+  at x=8310 and 22430, one workbench at 8540 and an empty arena starting at 37300.
+  See [area_01.md](area_01.md). F5 still opens the original movement test.
+
 ## Not implemented / next work
 
-Wait for feedback on `scenes/loot_test.tscn`. No inventory, crafting or disk saves.
+Wait for feedback on `scenes/area_01.tscn`. No boss, inventory, crafting or disk saves.
 
 Earlier requests were interrupted by later tasks:
 
