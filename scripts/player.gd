@@ -74,6 +74,7 @@ signal slam_impacted(height: float, damage: float, radius: float)
 @export_range(0.0, 2.0) var slam_cooldown: float = 0.35
 @export_range(0.0, 1000.0, 1.0, "or_greater") var min_damage: float = 20.0
 @export_range(0.0, 1000.0, 1.0, "or_greater") var max_damage: float = 100.0
+## Below this drop height, the slam causes no damage, wave, shake, or dust.
 @export_range(0.0, 1000.0, 1.0, "or_greater") var min_height: float = 60.0
 @export_range(0.0, 2000.0, 1.0, "or_greater") var max_height: float = 320.0
 @export_range(1.0, 500.0) var min_radius: float = 55.0
@@ -287,19 +288,23 @@ func process_slam() -> void:
 	dash_chain_queued = false
 	last_slam_impact = get_slam_impact_values(maxf(global_position.y - slam_start_y, 0.0))
 	var impact_point := global_position + Vector2(0.0, standing_shape.size.y * 0.5)
-	apply_slam_damage(impact_point, last_slam_impact.damage, last_slam_impact.radius)
-	spawn_slam_effects(impact_point, last_slam_impact)
-	print("SUPER DOWN | height=%.1f | damage=%.1f | radius=%.1f" % [last_slam_impact.height, last_slam_impact.damage, last_slam_impact.radius])
+	if last_slam_impact.active:
+		apply_slam_damage(impact_point, last_slam_impact.damage, last_slam_impact.radius)
+		spawn_slam_effects(impact_point, last_slam_impact)
+	print("SUPER DOWN | active=%s | height=%.1f | damage=%.1f | radius=%.1f" % [last_slam_impact.active, last_slam_impact.height, last_slam_impact.damage, last_slam_impact.radius])
 	slam_impacted.emit(last_slam_impact.height, last_slam_impact.damage, last_slam_impact.radius)
 
 
 func get_slam_impact_values(height: float) -> Dictionary:
+	if height < min_height:
+		return {"active": false, "height": height, "damage": 0.0, "radius": 0.0, "shake": 0.0, "dust": 0}
 	var ratio := 0.0
 	if max_height > min_height:
 		ratio = clampf((height - min_height) / (max_height - min_height), 0.0, 1.0)
 	elif height > min_height:
 		ratio = 1.0
 	return {
+		"active": true,
 		"height": height,
 		"damage": lerpf(min_damage, maxf(max_damage, min_damage), ratio),
 		"radius": lerpf(min_radius, maxf(max_radius, min_radius), ratio),
