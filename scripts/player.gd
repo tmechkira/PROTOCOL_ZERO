@@ -38,6 +38,12 @@ signal slam_impacted(height: float, damage: float, radius: float)
 @export_range(1.0, 1500.0) var wall_jump_force_y: float = 560.0
 @export_range(0.0, 0.5) var wall_jump_input_lock: float = 0.15
 
+@export_group("Ledge")
+@export_range(1.0, 20.0) var ledge_reach: float = 6.0
+@export_range(8.0, 40.0) var ledge_hang_offset: float = 20.0
+@export_range(50.0, 800.0) var ledge_climb_speed: float = 180.0
+@export_range(0.1, 1.0) var ledge_regrab_delay: float = 0.35
+
 @export_group("Dash")
 @export_range(1.0, 2000.0) var dash_speed: float = 700.0
 @export_range(0.01, 1.0) var dash_duration: float = 0.16
@@ -131,8 +137,19 @@ var is_slamming: bool = false
 var slam_start_y: float = 0.0
 var slam_cooldown_remaining: float = 0.0
 var last_slam_impact: Dictionary = {}
+var is_ledge_hanging: bool = false
+var is_ledge_climbing: bool = false
+var ledge_climb_across: bool = false
+var ledge_side: int = 0
+var ledge_cooldown_remaining: float = 0.0
+var ledge_stand_position: Vector2
+var ledge_corner_position: Vector2
+var ledge_support: Node2D
 
 @onready var wall_left: RayCast2D = $WallLeft
+@onready var ledge_wall: RayCast2D = $LedgeWall
+@onready var ledge_head: RayCast2D = $LedgeHead
+@onready var ledge_top: RayCast2D = $LedgeTop
 @onready var wall_right: RayCast2D = $WallRight
 @onready var charge_bar: ProgressBar = $ChargeBar
 @onready var super_hitbox = $SuperDashHitbox
@@ -148,6 +165,10 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	ledge_cooldown_remaining = maxf(ledge_cooldown_remaining - delta, 0.0)
+	if is_ledge_hanging or is_ledge_climbing:
+		process_ledge(delta)
+		return
 	slam_cooldown_remaining = maxf(slam_cooldown_remaining - delta, 0.0)
 	slide_cooldown_remaining = maxf(slide_cooldown_remaining - delta, 0.0)
 	if is_low_profile and not is_sliding:
@@ -221,6 +242,8 @@ func _physics_process(delta: float) -> void:
 		else:
 			try_jump(grounded)
 	cut_jump_if_released()
+	if try_grab_ledge(grounded):
+		return
 	apply_wall_slide(grounded)
 
 	move_and_slide()
@@ -245,6 +268,113 @@ func _physics_process(delta: float) -> void:
 			cut_jump_if_released()
 		if dash_buffer_remaining > 0.0 and velocity.y >= 0.0:
 			try_dash(true)
+
+
+func ledge_space_clear(at: Vector2) -> bool:
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = standing_shape
+	query.transform = Transform2D(0.0, at)
+	query.collision_mask = collision_mask
+	query.exclude = [get_rid()]
+	return get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+
+func ledge_path_clear(from: Vector2, to: Vector2) -> bool:
+	return not test_move(Transform2D(0.0, from), to - from)
+
+
+func try_grab_ledge(grounded: bool) -> bool:
+	if grounded or velocity.y <= 0.0 or is_low_profile or is_dashing or is_super_dashing or is_slamming or ledge_cooldown_remaining > 0.0 or wall_jump_lock_remaining > 0.0:
+		return false
+	var half := standing_shape.size * 0.5
+	for side in [int(facing_direction), -int(facing_direction)]:
+		ledge_wall.position = Vector2.ZERO
+		ledge_wall.target_position = Vector2(side * (half.x + ledge_reach), 0.0)
+		ledge_head.position = Vector2(0.0, -half.y - ledge_reach)
+		ledge_head.target_position = ledge_wall.target_position
+		ledge_wall.force_raycast_update()
+		ledge_head.force_raycast_update()
+		if not ledge_wall.is_colliding() or ledge_head.is_colliding():
+			continue
+		if ledge_wall.get_collision_normal().x * side > -0.9:
+			continue
+		var edge_x := ledge_wall.get_collision_point().x
+		ledge_top.global_position = Vector2(edge_x + side * 2.0, global_position.y - half.y - ledge_reach)
+		ledge_top.target_position = Vector2(0.0, half.y + ledge_reach)
+		ledge_top.force_raycast_update()
+		if not ledge_top.is_colliding() or ledge_top.get_collision_normal().y > -0.9 or ledge_top.get_collider() != ledge_wall.get_collider():
+			continue
+		var top_y := ledge_top.get_collision_point().y
+		var hang := Vector2(edge_x - side * (half.x + 1.0), top_y + ledge_hang_offset)
+		var stand := Vector2(edge_x + side * (half.x + 1.0), top_y - half.y - 1.0)
+		var corner := Vector2(hang.x, stand.y)
+		if not ledge_space_clear(hang) or not ledge_space_clear(stand) or not ledge_path_clear(global_position, hang) or not ledge_path_clear(hang, corner) or not ledge_path_clear(corner, stand):
+			continue
+		ledge_support = ledge_top.get_collider() as Node2D
+		ledge_side = side
+		ledge_stand_position = stand
+		ledge_corner_position = corner
+		global_position = hang
+		velocity = Vector2.ZERO
+		is_ledge_hanging = true
+		is_wall_sliding = false
+		wall_contact_side = 0
+		facing_direction = side
+		jumps_used = 1
+		dashes_used = 0
+		dash_cooldown_remaining = 0.0
+		dash_buffer_remaining = 0.0
+		dash_chain_queued = false
+		jump_buffer_remaining = 0.0
+		coyote_remaining = 0.0
+		cancel_super_charge()
+		return true
+	return false
+
+
+func release_ledge() -> void:
+	is_ledge_hanging = false
+	is_ledge_climbing = false
+	ledge_cooldown_remaining = ledge_regrab_delay
+	velocity = Vector2.ZERO
+	jump_buffer_remaining = 0.0
+	apex_assist_active = false
+
+
+func process_ledge(delta: float) -> void:
+	velocity = Vector2.ZERO
+	if not is_instance_valid(ledge_support):
+		release_ledge()
+		return
+	if is_ledge_climbing:
+		var target := ledge_corner_position
+		if global_position.distance_to(target) < 0.1:
+			ledge_climb_across = true
+		if ledge_climb_across:
+			target = ledge_stand_position
+		var motion := global_position.move_toward(target, ledge_climb_speed * delta) - global_position
+		if move_and_collide(motion) != null:
+			release_ledge()
+			return
+		if global_position.distance_to(ledge_stand_position) < 0.1:
+			release_ledge()
+		return
+	var opposite := Input.get_axis("move_left", "move_right") * ledge_side < 0.0
+	if Input.is_action_just_pressed("jump") and opposite:
+		release_ledge()
+		velocity = Vector2(-ledge_side * wall_jump_force_x, -wall_jump_force_y)
+		facing_direction = -ledge_side
+		wall_jump_lock_remaining = wall_jump_input_lock
+		last_wall_jump_side = ledge_side
+		last_wall_jump_id = ledge_support.get_instance_id()
+		jump_cut_applied = true
+	elif Input.is_action_just_pressed("slide") or Input.is_action_just_pressed("super_down"):
+		release_ledge()
+	elif Input.is_action_just_pressed("dash_up") or Input.is_action_just_pressed("jump"):
+		if ledge_space_clear(ledge_stand_position) and ledge_path_clear(global_position, ledge_corner_position) and ledge_path_clear(ledge_corner_position, ledge_stand_position):
+			is_ledge_hanging = false
+			is_ledge_climbing = true
+			ledge_climb_across = false
 
 
 func try_start_slam(grounded: bool) -> void:
@@ -676,6 +806,11 @@ func cut_jump_if_released() -> void:
 
 
 func reset_jump_state() -> void:
+	is_ledge_hanging = false
+	is_ledge_climbing = false
+	ledge_climb_across = false
+	ledge_cooldown_remaining = 0.0
+	ledge_support = null
 	wall_contact_side = 0
 	is_slamming = false
 	slam_start_y = global_position.y

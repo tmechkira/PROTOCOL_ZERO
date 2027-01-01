@@ -51,3 +51,12 @@ shape = SubResource("HitShape")
 visible = false
 polygon = PackedVector2Array(-16, -26, 16, -26, 16, 26, -16, 26)
 color = Color(0.4, 1.0, 1.0, 0.7)
+
+[node name="LedgeWall" type="RayCast2D" parent="."]
+exclude_parent = true
+
+[node name="LedgeHead" type="RayCast2D" parent="."]
+exclude_parent = true
+
+[node name="LedgeTop" type="RayCast2D" parent="."]
+exclude_parent = true
