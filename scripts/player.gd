@@ -180,6 +180,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if $SwordCombat.consume_hit_stop(delta):
+		return
 	if is_vaulting:
 		process_vault(delta)
 		return
@@ -205,7 +207,7 @@ func _physics_process(delta: float) -> void:
 	if not is_dashing and not is_super_dashing and wall_jump_lock_remaining <= 0.0 and not is_zero_approx(direction):
 		facing_direction = signf(direction)
 	var grounded := is_on_floor() and velocity.y >= 0.0
-	if Input.is_action_just_pressed("super_down"):
+	if Input.is_action_just_pressed("super_down") or (Input.is_action_just_pressed("attack") and Input.is_action_pressed("combat_down") and not grounded):
 		try_start_slam(grounded)
 	if is_slamming:
 		process_slam()
@@ -913,6 +915,7 @@ func cut_jump_if_released() -> void:
 
 
 func reset_jump_state() -> void:
+	$SwordCombat.reset_combat()
 	is_vaulting = false
 	vault_points.clear()
 	vault_segment = 0

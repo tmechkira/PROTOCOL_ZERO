@@ -62,3 +62,13 @@ climb={
 "events": [Object(InputEventKey,"physical_keycode":87)]
 }
 
+
+attack={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":70)]
+}
+
+combat_down={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":4194322), Object(InputEventKey,"physical_keycode":83)]
+}

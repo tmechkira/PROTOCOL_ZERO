@@ -42,3 +42,5 @@ func update_visual() -> void:
 		speed_scale = clampf(absf(player.velocity.x) / maxf(player.run_speed, 1.0), 0.4, 2.0)
 	elif state == &"vault":
 		speed_scale = sprite_frames.get_frame_count(state) / (sprite_frames.get_animation_speed(state) * maxf(player.vault_duration, 0.05))
+	if player.get_node("SwordCombat").hit_stop_remaining > 0.0:
+		speed_scale = 0.0
