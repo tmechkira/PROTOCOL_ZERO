@@ -1,9 +1,13 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/super_dash_hitbox.gd" id="2"]
 
 [sub_resource type="RectangleShape2D" id="PlayerShape"]
 size = Vector2(32, 56)
+
+[sub_resource type="RectangleShape2D" id="HitShape"]
+size = Vector2(32, 52)
 
 [node name="Player" type="CharacterBody2D"]
 script = ExtResource("1")
@@ -22,3 +26,28 @@ exclude_parent = true
 [node name="WallRight" type="RayCast2D" parent="."]
 target_position = Vector2(18, 0)
 exclude_parent = true
+
+[node name="ChargeBar" type="ProgressBar" parent="."]
+visible = false
+offset_left = -30.0
+offset_top = -46.0
+offset_right = 30.0
+offset_bottom = -36.0
+mouse_filter = 2
+max_value = 1.0
+step = 0.001
+show_percentage = false
+
+[node name="SuperDashHitbox" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+script = ExtResource("2")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SuperDashHitbox"]
+shape = SubResource("HitShape")
+
+[node name="Visual" type="Polygon2D" parent="SuperDashHitbox"]
+visible = false
+polygon = PackedVector2Array(-16, -26, 16, -26, 16, 26, -16, 26)
+color = Color(0.4, 1.0, 1.0, 0.7)

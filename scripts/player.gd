@@ -19,6 +19,11 @@ const DUST_SCENE = preload("res://scenes/dust.tscn")
 @export_range(1.0, 2000.0) var dash_speed: float = 700.0
 @export_range(0.01, 1.0) var dash_duration: float = 0.16
 @export_range(0.0, 3.0) var dash_cooldown: float = 0.45
+@export_range(1.0, 5000.0, 1.0, "or_greater") var super_dash_distance: float = 420.0
+@export_range(0.05, 5.0) var super_dash_charge_time: float = 0.8
+@export_range(1.0, 5000.0, 1.0, "or_greater") var super_dash_speed: float = 1200.0
+@export_range(0.0, 1000.0, 1.0, "or_greater") var super_dash_damage: float = 40.0
+@export_range(0.0, 10.0) var super_dash_cooldown: float = 1.2
 @export var dust_enabled: bool = true
 @export_range(1, 64) var dust_amount: int = 18
 @export var dust_lifetime: float = 0.45
@@ -37,16 +42,25 @@ var is_dashing: bool = false
 var air_dash_used: bool = false
 var dash_remaining: float = 0.0
 var dash_cooldown_remaining: float = 0.0
+var is_super_charging: bool = false
+var is_super_dashing: bool = false
+var super_charge_elapsed: float = 0.0
+var super_distance_remaining: float = 0.0
+var super_cooldown_remaining: float = 0.0
+var super_dash_direction: float = 1.0
 
 @onready var wall_left: RayCast2D = $WallLeft
 @onready var wall_right: RayCast2D = $WallRight
+@onready var charge_bar: ProgressBar = $ChargeBar
+@onready var super_hitbox = $SuperDashHitbox
 
 
 func _physics_process(delta: float) -> void:
 	wall_jump_lock_remaining = maxf(wall_jump_lock_remaining - delta, 0.0)
 	dash_cooldown_remaining = maxf(dash_cooldown_remaining - delta, 0.0)
+	super_cooldown_remaining = maxf(super_cooldown_remaining - delta, 0.0)
 	var direction := Input.get_axis("move_left", "move_right")
-	if not is_dashing and wall_jump_lock_remaining <= 0.0 and not is_zero_approx(direction):
+	if not is_dashing and not is_super_dashing and wall_jump_lock_remaining <= 0.0 and not is_zero_approx(direction):
 		facing_direction = signf(direction)
 	var grounded := is_on_floor() and velocity.y >= 0.0
 	if grounded:
@@ -55,6 +69,10 @@ func _physics_process(delta: float) -> void:
 	var pressed := Input.is_action_just_pressed("jump")
 	if pressed:
 		jump_buffer_remaining = jump_buffer_time
+	update_super_charge(delta)
+	if is_super_dashing:
+		process_super_dash(delta, grounded)
+		return
 	if Input.is_action_just_pressed("dash"):
 		try_dash(grounded)
 	if is_dashing:
@@ -109,6 +127,7 @@ func try_dash(grounded: bool) -> void:
 		return
 	if not grounded and air_dash_used:
 		return
+	cancel_super_charge()
 	is_dashing = true
 	is_wall_sliding = false
 	dash_direction = facing_direction
@@ -141,6 +160,64 @@ func process_dash(delta: float, grounded: bool) -> void:
 		velocity.x = 0.0
 
 
+func update_super_charge(delta: float) -> void:
+	if is_super_dashing:
+		return
+	if Input.is_action_just_pressed("super_dash"):
+		if not is_dashing and wall_jump_lock_remaining <= 0.0 and super_cooldown_remaining <= 0.0:
+			is_super_charging = true
+			super_charge_elapsed = 0.0
+	if not is_super_charging:
+		return
+	if Input.is_action_pressed("super_dash"):
+		super_charge_elapsed = minf(super_charge_elapsed + delta, super_dash_charge_time)
+		charge_bar.show()
+		charge_bar.value = super_charge_elapsed / super_dash_charge_time
+		charge_bar.modulate = Color.GREEN if super_charge_elapsed >= super_dash_charge_time else Color.CYAN
+	else:
+		var ready_to_dash := super_charge_elapsed >= super_dash_charge_time
+		cancel_super_charge()
+		if ready_to_dash and not is_dashing and wall_jump_lock_remaining <= 0.0:
+			is_super_dashing = true
+			is_wall_sliding = false
+			super_dash_direction = facing_direction
+			super_distance_remaining = super_dash_distance
+			coyote_remaining = 0.0
+			jump_buffer_remaining = 0.0
+			super_hitbox.begin_dash(super_dash_damage)
+
+
+func cancel_super_charge() -> void:
+	is_super_charging = false
+	super_charge_elapsed = 0.0
+	charge_bar.hide()
+	charge_bar.value = 0.0
+
+
+func process_super_dash(delta: float, grounded: bool) -> void:
+	var start := global_position
+	var step_distance := minf(super_dash_speed * delta, super_distance_remaining)
+	velocity = Vector2(super_dash_direction * step_distance / delta, gravity * delta if grounded else 0.0)
+	move_and_slide()
+	super_hitbox.scan_travel(start, global_position)
+	var travelled := absf(global_position.x - start.x)
+	super_distance_remaining = maxf(super_distance_remaining - travelled, 0.0)
+	if is_on_floor():
+		air_dash_used = false
+		jumps_used = 0
+		last_wall_jump_side = 0
+		last_wall_jump_id = 0
+		coyote_remaining = coyote_time
+		if not grounded:
+			spawn_dust()
+	if super_distance_remaining <= 0.01 or is_on_wall() or travelled < 0.001:
+		is_super_dashing = false
+		super_distance_remaining = 0.0
+		super_cooldown_remaining = super_dash_cooldown
+		super_hitbox.end_dash()
+		velocity.x = 0.0
+
+
 func apply_wall_slide(grounded: bool) -> void:
 	is_wall_sliding = false
 	var direction := Input.get_axis("move_left", "move_right")
@@ -168,6 +245,7 @@ func try_wall_jump() -> void:
 		return
 	last_wall_jump_side = side
 	last_wall_jump_id = wall_id
+	cancel_super_charge()
 	facing_direction = -side
 	air_dash_used = false
 	velocity = Vector2(-side * wall_jump_force_x, -wall_jump_force_y)
@@ -201,6 +279,11 @@ func cut_jump_if_released() -> void:
 
 
 func reset_jump_state() -> void:
+	cancel_super_charge()
+	is_super_dashing = false
+	super_distance_remaining = 0.0
+	super_cooldown_remaining = 0.0
+	super_hitbox.end_dash()
 	is_dashing = false
 	air_dash_used = false
 	dash_remaining = 0.0
