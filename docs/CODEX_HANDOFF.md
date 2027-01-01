@@ -1,6 +1,7 @@
 # Codex handoff — Protocol Zero
 
-Step 20 — first ground enemy implemented. Await player feedback. Steps 18 and 19 remain unimplemented.
+Step 21 — ground enemy accepted. Death and respawn implemented, awaiting player test.
+Steps 18 and 19 remain unimplemented.
 Use `git log` and actual code as the current source of truth.
 
 ## Vision and working agreement
@@ -42,7 +43,7 @@ cartoon figure with dark hair/clothing, not that final design.
   states reuse Jump/Run/Roll poses rather than dedicated animations.
 - Independent Health component. Human HUD: five procedural hearts at top left;
   half-heart display, red/high, orange/medium, last-heart blink, dark empty outlines,
-  per-damaged-heart shake. Health reaching zero currently does not kill the human.
+  per-damaged-heart shake. Health.depleted starts the player death sequence.
 - Normal sword: F, three ground hits (15/20/30), one air slash (18), combo buffer,
   active swing window, once per target per swing, wall occlusion, target knockback,
   white flash, floating numbers and local hit stop.
@@ -78,9 +79,17 @@ cartoon figure with dark hair/clothing, not that final design.
   The body uses 128x128/servos_actuators_01.png from the archived sci-fi
   crafting salvage icons, with procedural tracks, eye and warning effects.
 
+- Player death: Dead1 animation, movement and combat input locked. Tune Player →
+  Respawn (delay 1.5 s, blinking protection 2 s). Spawn at the last touched
+  `scenes/checkpoint.tscn` or level start. Place each marker at standing body
+  center (28 px above ground). Checkpoints only persist within the current run.
+  Fall below respawn_y skips the delay. Both paths restore full HP, movement
+  charges, sword and full magazines. test_level.gd clears bullets and recreates
+  respawn_enemy instances at their initial transforms with Inspector overrides.
+
 ## Not implemented / next work
 
-Wait for feedback on `scenes/enemy_test.tscn`. No loot or player death yet.
+Wait for feedback on `scenes/death_test.tscn`. No loot yet.
 
 Earlier requests were interrupted by later tasks:
 
@@ -158,7 +167,7 @@ Gun recoil changes drawing only, never player velocity.
   `res://` resource paths relocated into this project. Original archive retained.
 - Source animations: Idle, Walk, Attack, Skill, Run, Roll, Jump, Jump Attack, Dance,
   Victory, Defeat, Stun, Dead1/2/3, Double Attack, four Fishing animations.
-- `art/hero/frames`: baked Idle/Run/Jump/Roll, 128×128 frames, manifest.
+- `art/hero/frames`: baked Idle/Run/Jump/Roll/Dead1, 128×128 frames, manifest.
   `hero_frames.tres` maps named gameplay states; `animation_mapping.json` documents
   reuse. `tools/bake_hero.gd` requires a graphical renderer, not headless.
 - All runtime resources are local. No dependency on the original Desktop path or
@@ -170,7 +179,6 @@ Gun recoil changes drawing only, never player velocity.
   existing sprite, not a newly baked dedicated attack animation.
 - Hearts round positive health upward to the nearest half-heart for display;
   damage values remain exact. With 100 HP, half a heart is 10 HP; H still deals 15.
-- Human health zero and falling respawn do not yet implement a death/health-reset loop.
 - Training target labels may overlap floating numbers briefly; targets auto reset
   after zero health rather than being removed permanently.
 - Burn and stun exports do not yet exist: don't claim those variants work.

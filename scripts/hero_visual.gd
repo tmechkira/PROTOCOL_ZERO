@@ -9,7 +9,9 @@ func _process(_delta: float) -> void:
 
 func update_visual() -> void:
 	var state: StringName = &"idle"
-	if player.is_super_dashing:
+	if player.is_dead:
+		state = &"death"
+	elif player.is_super_dashing:
 		state = &"super_dash"
 	elif player.is_slamming:
 		state = &"super_down"
@@ -42,7 +44,12 @@ func update_visual() -> void:
 	# Keep a reused Roll pose inside the existing short posture, feet unchanged.
 	scale = Vector2(1.0, 0.5 if player.is_low_profile else 1.0)
 	position.y = 12.0 if player.is_low_profile else -4.0
+	if player.is_dead:
+		# Dead1's prone pose extends eight pixels below the standing baseline.
+		position.y -= 8.0 * clampf((frame - 2.0) / 3.0, 0.0, 1.0)
 	modulate = Color(0.55, 0.85, 1.0) if state in [&"dash", &"super_dash", &"super_down"] else Color.WHITE
+	if player.protection_remaining > 0.0 and fmod(player.protection_remaining, 0.2) < 0.1:
+		modulate.a = 0.3
 	speed_scale = 1.0
 	if state == &"run":
 		speed_scale = clampf(absf(player.velocity.x) / maxf(player.run_speed, 1.0), 0.4, 2.0)

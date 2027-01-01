@@ -90,7 +90,7 @@ func equip_weapon(next: Weapon) -> void:
 	queue_redraw()
 
 func can_fire() -> bool:
-	return equipped and not wheel.visible and not player.is_super_dashing and not player.is_slamming and not player.is_ledge_hanging and not player.is_ledge_climbing and not player.is_vaulting
+	return equipped and not player.is_dead and not wheel.visible and not player.is_super_dashing and not player.is_slamming and not player.is_ledge_hanging and not player.is_ledge_climbing and not player.is_vaulting
 
 func get_aim_direction() -> Vector2:
 	return quantize_aim(get_global_mouse_position() - global_position - (RIFLE_OFFSET if is_rifle else Vector2.ZERO))
@@ -154,6 +154,15 @@ func try_shoot() -> bool:
 		bullet.travel(28.0)
 	update_counter()
 	return true
+
+func reset_loadout() -> void:
+	wheel.hide()
+	weapon = Weapon.SWORD
+	pistol.ammo = magazine_size
+	rifle.ammo = rifle_magazine_size
+	aim = Vector2.RIGHT
+	update_counter()
+	queue_redraw()
 
 func reset_gun() -> void:
 	for gun in [pistol, rifle]:

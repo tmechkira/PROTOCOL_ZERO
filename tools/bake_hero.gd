@@ -31,7 +31,7 @@ func bake() -> void:
 	var player: AnimationPlayer = rig.get_animation_player()
 	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	var manifest := {}
-	for animation in ["Idle", "Run", "Jump", "Roll"]:
+	for animation in ["Idle", "Run", "Jump", "Roll", "Dead1"]:
 		rig.play_animation(animation)
 		rig.position = Vector2(64, 96)
 		rig.scale = Vector2.ONE * 0.6

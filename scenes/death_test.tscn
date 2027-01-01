@@ -1,0 +1,14 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/enemy_test.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/checkpoint.tscn" id="2"]
+
+[node name="DeathTest" instance=ExtResource("1")]
+
+[node name="Instructions" parent="." index="6"]
+text = "RESPAWN TEST     /     Jump the gap and pass the beacon.
+Green means saved. Let the robot hit you or tap H to lose health.
+After respawn, blinking means you are protected."
+
+[node name="Checkpoint" parent="." instance=ExtResource("2")]
+position = Vector2(464, 540)

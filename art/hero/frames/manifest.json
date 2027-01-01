@@ -1,4 +1,9 @@
 {
+	"dead1": {
+		"fps": 16.0,
+		"frames": 16,
+		"source": "Dead1"
+	},
 	"idle": {
 		"fps": 16.3636393388435,
 		"frames": 30,

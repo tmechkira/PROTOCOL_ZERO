@@ -45,6 +45,12 @@ func run_checks() -> void:
 	health.heal(-10)
 	check(health.current_health == 0, "Negative amounts ignored")
 	await key(KEY_R)
+	check(health.current_health == 0 and p.is_dead, "R cannot skip death")
+	for i in range(ceilf((p.respawn_delay + p.invulnerability_time) * Engine.physics_ticks_per_second) + 3):
+		await physics_frame
+	check(health.current_health == 100 and hud.hearts[4].fill_amount == 1, "Respawn restores five full hearts")
+	health.take_damage(10)
+	await key(KEY_R)
 	check(health.current_health == 100, "R resets health")
 	health.take_damage(50)
 	check(hud.hearts[0].fill_color == hud.medium_color and hud.hearts[2].fill_amount == 0.5, "Medium orange and half heart")

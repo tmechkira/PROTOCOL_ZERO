@@ -6,7 +6,7 @@
 [sub_resource type="RectangleShape2D" id="Body"]
 size = Vector2(48, 48)
 
-[node name="GroundRobot" type="CharacterBody2D" groups=["gun_vulnerable", "sword_vulnerable", "super_dash_vulnerable", "super_down_vulnerable"]]
+[node name="GroundRobot" type="CharacterBody2D" groups=["respawn_enemy", "gun_vulnerable", "sword_vulnerable", "super_dash_vulnerable", "super_down_vulnerable"]]
 collision_layer = 2
 collision_mask = 1
 script = ExtResource("1")

@@ -84,7 +84,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var offset := Vector2.ZERO
 	var seen := false
-	if is_instance_valid(player):
+	if is_instance_valid(player) and not player.is_dead:
 		offset = player.global_position - global_position
 		seen = offset.length() <= detection_range and not ray_hits_world(global_position, player.global_position)
 	match state:

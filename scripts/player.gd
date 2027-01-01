@@ -5,6 +5,15 @@ const DASH_BURST_SCENE = preload("res://scenes/dash_burst.tscn")
 const SLAM_WAVE = preload("res://scripts/slam_wave.gd")
 
 signal slam_impacted(height: float, damage: float, radius: float)
+signal respawned
+
+@export_group("Respawn")
+@export_range(0.1, 10.0, 0.05) var respawn_delay := 1.5
+@export_range(0.0, 10.0, 0.05) var invulnerability_time := 2.0
+var checkpoint_position: Vector2
+var is_dead := false
+var death_remaining := 0.0
+var protection_remaining := 0.0
 
 @export_group("Horizontal Movement")
 @export var run_speed: float = 280.0
@@ -176,6 +185,8 @@ var vault_saved_speed: float = 0.0
 
 
 func _ready() -> void:
+	checkpoint_position = global_position
+	$Health.depleted.connect(die)
 	# Each player owns its shapes; changing posture never changes another player.
 	standing_shape = body_shape.shape.duplicate() as RectangleShape2D
 	short_shape = RectangleShape2D.new()
@@ -186,7 +197,51 @@ func take_damage(amount: float) -> void:
 	$Health.take_damage(amount)
 
 
+func die() -> void:
+	if is_dead:
+		return
+	is_dead = true
+	death_remaining = respawn_delay
+	velocity = Vector2.ZERO
+	reset_jump_state()
+	$GunCombat.wheel.hide()
+	$GunCombat.ammo_label.text = "RESPAWNING..."
+	$GunCombat.hide()
+	$GunCombat.set_physics_process(false)
+	$SwordCombat.set_physics_process(false)
+	body_visual.update_visual()
+
+
+func respawn() -> void:
+	is_dead = false
+	death_remaining = 0.0
+	global_position = checkpoint_position
+	velocity = Vector2.ZERO
+	facing_direction = 1.0
+	reset_jump_state()
+	$GunCombat.reset_loadout()
+	$GunCombat.set_physics_process(true)
+	$SwordCombat.set_physics_process(true)
+	$GunCombat.show()
+	protection_remaining = invulnerability_time
+	$Health.invulnerable = protection_remaining > 0.0
+	$Health.reset_health()
+	body_visual.update_visual()
+	respawned.emit()
+
+
 func _physics_process(delta: float) -> void:
+	if is_dead:
+		death_remaining -= delta
+		if death_remaining <= 0.0:
+			respawn()
+		else:
+			velocity.y = minf(max_fall_speed, velocity.y + gravity * delta)
+			move_and_slide()
+		return
+	if protection_remaining > 0.0:
+		protection_remaining = maxf(0.0, protection_remaining - delta)
+		$Health.invulnerable = protection_remaining > 0.0
 	$GunCombat.update_weapon_selection()
 	if $SwordCombat.consume_hit_stop(delta):
 		return

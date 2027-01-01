@@ -9,6 +9,9 @@ var tint := Color("ffe4a1")
 var shooter_rid: RID
 var spent := false
 
+func _ready() -> void:
+	add_to_group("player_bullet")
+
 func _physics_process(delta: float) -> void:
 	if spent:
 		return

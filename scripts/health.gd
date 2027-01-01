@@ -5,12 +5,13 @@ signal depleted
 
 @export_range(1.0, 10000.0) var max_health: float = 100.0
 var current_health: float = 0.0
+var invulnerable := false
 
 func _ready() -> void:
 	reset_health()
 
 func take_damage(amount: float) -> void:
-	if not is_finite(amount) or amount <= 0.0:
+	if invulnerable or not is_finite(amount) or amount <= 0.0:
 		return
 	var previous := current_health
 	current_health = maxf(0.0, current_health - amount)

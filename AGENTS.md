@@ -54,8 +54,8 @@ other projects. The user's latest instructions override older project notes.
 ## Current stopping point
 
 Pistol and rifle accepted. Hold Tab and move to equip instantly. Release to close.
-Step 20 ground enemy is implemented in scenes/enemy_test.tscn, awaiting player feedback.
-It is a hostile NPC. Player death and loot remain unimplemented.
+Step 20 ground enemy accepted. Step 21 death and respawn awaits user testing in
+scenes/death_test.tscn. No loot. Checkpoints last for the current run.
 Fire/electric swords and the pilotable robot/robot HUD are also NOT implemented.
 Do not interpret old plans or the user's phrase "keep robot HUD" as proof that
 robot code exists. Confirm actual repository contents.
