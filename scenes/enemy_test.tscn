@@ -1,0 +1,81 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/test_level.gd" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/ground_robot.tscn" id="3"]
+[ext_resource type="Script" path="res://scripts/camera_shake.gd" id="4"]
+
+[sub_resource type="RectangleShape2D" id="GroundShape"]
+size = Vector2(792, 80)
+
+[sub_resource type="RectangleShape2D" id="Start"]
+size = Vector2(260, 80)
+
+[sub_resource type="RectangleShape2D" id="WallShape"]
+size = Vector2(32, 648)
+
+
+[node name="TestLevel" type="Node2D"]
+script = ExtResource("2")
+
+
+[node name="Ground" type="StaticBody2D" parent="."]
+position = Vector2(756, 608)
+
+[node name="Visual" type="Polygon2D" parent="Ground"]
+polygon = PackedVector2Array(-396, -40, 396, -40, 396, 40, -396, 40)
+color = Color(0.25, 0.3, 0.38, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Ground"]
+shape = SubResource("GroundShape")
+
+[node name="Start" type="StaticBody2D" parent="."]
+position = Vector2(130, 608)
+
+[node name="Visual" type="Polygon2D" parent="Start"]
+polygon = PackedVector2Array(-130, -40, 130, -40, 130, 40, -130, 40)
+color = Color(0.25, 0.3, 0.38, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Start"]
+shape = SubResource("Start")
+
+[node name="Player" parent="." instance=ExtResource("1")]
+position = Vector2(160, 540)
+
+[node name="Camera2D" type="Camera2D" parent="Player"]
+script = ExtResource("4")
+limit_left = 0
+limit_top = 0
+limit_right = 1152
+limit_bottom = 648
+position_smoothing_enabled = false
+
+[node name="LeftWall" type="StaticBody2D" parent="."]
+position = Vector2(16, 324)
+
+[node name="Visual" type="Polygon2D" parent="LeftWall"]
+polygon = PackedVector2Array(-16, -324, 16, -324, 16, 324, -16, 324)
+color = Color(0.3, 0.37, 0.46, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LeftWall"]
+shape = SubResource("WallShape")
+
+[node name="RightWall" type="StaticBody2D" parent="."]
+position = Vector2(1136, 324)
+
+[node name="Visual" type="Polygon2D" parent="RightWall"]
+polygon = PackedVector2Array(-16, -324, 16, -324, 16, 324, -16, 324)
+color = Color(0.3, 0.37, 0.46, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RightWall"]
+shape = SubResource("WallShape")
+
+[node name="GroundRobot" parent="." node_paths=PackedStringArray("player") instance=ExtResource("3")]
+position = Vector2(730, 544)
+player = NodePath("../Player")
+
+[node name="Instructions" type="Label" parent="."]
+position = Vector2(350, 38)
+text = "GROUND ROBOT    /    Jump across the gap to engage
+Red warning: move away or jump before the line fills.
+F: sword    |    Q / Tab: weapons    |    Hold E: super dash    |    S: slam"

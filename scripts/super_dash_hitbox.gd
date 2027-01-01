@@ -55,3 +55,5 @@ func try_hit(target: Node) -> void:
 		return
 	if target.has_method("take_damage"):
 		target.call("take_damage", damage)
+		if damage > 0.0 and target.has_method("receive_special_push"):
+			target.receive_special_push(Vector2(get_parent().super_dash_direction, -0.5))

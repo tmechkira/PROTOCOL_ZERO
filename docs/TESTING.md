@@ -11,7 +11,7 @@ PowerShell example — replace the executable path:
 ```powershell
 $godotExe = 'C:\path\to\Godot_console.exe'
 & $godotExe --headless --path . --editor --import --quit
-& $godotExe --path . res://scenes/rifle_test.tscn
+& $godotExe --path . res://scenes/enemy_test.tscn
 ```
 
 In the editor: F5 runs `scenes/test_level.tscn`; F6 runs the open scene.
@@ -30,6 +30,7 @@ Do not commit the generated `.godot/` folder.
 | `scenes/sword_test.tscn` | Three-hit combo, air slash, down+F slam, damage feedback |
 | `scenes/pistol_test.tscn` | Q, mouse aim/fire, T reload, eight directions, walls, shooting while moving |
 | `scenes/rifle_test.tscn` | Tab wheel or Q twice, hold fire, spread recovery, T reload, magazine retention, Q back to sword |
+| `scenes/enemy_test.tscn` | Watch patrol turn at the gap, jump across, dodge the red warning, check hearts and knockback. Restart with F6 after the robot dies. |
 
 All scenes use the same player resource. Hearts and ammo are in a CanvasLayer at
 top left. H/J/R health testing is enabled by default in these levels.
@@ -49,7 +50,8 @@ $checks = @(
     'sword_check',
     'pistol_check',
     'rifle_check',
-    'weapon_wheel_check'
+    'weapon_wheel_check',
+    'enemy_check'
 )
 foreach ($check in $checks) {
     & $godotExe --headless --path . --script "res://tests/$check.gd" --quit-after 1600
@@ -73,6 +75,7 @@ code alone is not proof of success. Require the expected PASS messages and no
 | `pistol_check.gd` | `PISTOL CHECK FAILURES: 0` |
 | `rifle_check.gd` | `RIFLE CHECK FAILURES: 0` |
 | `weapon_wheel_check.gd` | `WEAPON WHEEL CHECK FAILURES: 0` |
+| `enemy_check.gd` | `ENEMY CHECK FAILURES: 0` |
 
 Graphical verification (omit `--headless`) is required for visual effects:
 
@@ -81,6 +84,7 @@ Graphical verification (omit `--headless`) is required for visual effects:
 & $godotExe --path . --script res://tests/pistol_check.gd --quit-after 1000
 & $godotExe --path . --script res://tests/rifle_check.gd --quit-after 1000
 & $godotExe --path . --script res://tests/weapon_wheel_check.gd --quit-after 600
+& $godotExe --path . --script res://tests/enemy_check.gd --quit-after 1600
 ```
 
 In the rifle range hold Tab, point up for sword, lower right for pistol or lower left for rifle. Check that the equipped marker and HUD change immediately across sectors during one hold. Center keeps the last choice. Release closes the wheel. Verify Q still cycles after closing.

@@ -1,6 +1,6 @@
 # Codex handoff — Protocol Zero
 
-Step 17 — Weapon wheel implemented after the player accepted the rifle. Await wheel feedback.
+Step 20 — first ground enemy implemented. Await player feedback. Steps 18 and 19 remain unimplemented.
 Use `git log` and actual code as the current source of truth.
 
 ## Vision and working agreement
@@ -64,9 +64,20 @@ cartoon figure with dark hair/clothing, not that final design.
   map its name to an icon in scripts/weapon_wheel.gd and implement its behavior.
   The wheel derives sector angles and Q order from the enum.
 
+- GroundRobot in `scenes/enemy_test.tscn` patrols, detects with line of sight,
+  chases, warns before a melee hit, takes damage and dies. Open
+  `scenes/ground_robot.tscn` and select GroundRobot to tune its exports.
+  Defaults: 100 HP, patrol 58 px/s, chase 138 px/s, detection 210 px,
+  attack reach 68 px, 0.55 s warning, 10 damage and 1.25 s cooldown.
+  Assign Player on the instance. Both actors use Health and take_damage.
+  Sword and bullets use receive_knockback. Super Dash and Super Down call
+  receive_special_push on supporting targets after their original filters.
+  The body uses 128x128/servos_actuators_01.png from the archived sci-fi
+  crafting salvage icons, with procedural tracks, eye and warning effects.
+
 ## Not implemented / next work
 
-Wait for feedback on `scenes/rifle_test.tscn` before any next feature.
+Wait for feedback on `scenes/enemy_test.tscn`. No loot or player death yet.
 
 Earlier requests were interrupted by later tasks:
 
@@ -78,8 +89,8 @@ Earlier requests were interrupted by later tasks:
   **No robot or robot HUD exists in this checkout.**
 
 Longer-term plans, not authorized to build automatically: colonies, farming,
-crafting, looting, cave digging, real enemy AI, robots and unlockable abilities.
-Current combat targets are passive training targets, not enemy AI.
+crafting, looting, cave digging, additional enemies, pilotable robots and unlockable abilities.
+The previous training ranges still use passive targets.
 
 ## Controls (current, avoid collisions)
 
@@ -112,6 +123,7 @@ redesigning the test controls with the user.
 | `scripts/player.gd` | CharacterBody2D movement/state machine; calls weapon switch/hit-stop/reset hooks |
 | `scenes/player.tscn` | Standing 32×56 body, dynamic slide posture, wall/ledge/vault rays, visuals, health/HUD, sword/gun |
 | `scripts/hero_visual.gd` | Reads movement states, plays SpriteFrames, flips sprite, pauses animation for sword hit stop |
+| `scripts/ground_robot.gd` | Enemy states, ledge checks, warning, attack and death |
 | `scripts/health.gd` | Independent health, `changed`, `depleted`, damage/heal/reset |
 | `scripts/human_hud.gd`, `health_heart.gd` | HUD binding and procedural hearts |
 | `scripts/sword_combat.gd` | Combo timing, queries, target deduplication, sword drawing and local hit stop |

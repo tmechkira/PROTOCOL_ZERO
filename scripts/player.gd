@@ -179,6 +179,10 @@ func _ready() -> void:
 	body_shape.shape = standing_shape
 
 
+func take_damage(amount: float) -> void:
+	$Health.take_damage(amount)
+
+
 func _physics_process(delta: float) -> void:
 	$GunCombat.update_weapon_selection()
 	if $SwordCombat.consume_hit_stop(delta):
@@ -574,6 +578,8 @@ func apply_slam_damage(point: Vector2, damage: float, radius: float) -> void:
 		hit_targets[target_id] = true
 		if target.has_method("take_damage"):
 			target.call("take_damage", damage)
+			if damage > 0.0 and target.has_method("receive_special_push"):
+				target.receive_special_push(Vector2(signf(target.global_position.x - point.x), -1.0))
 
 
 func spawn_slam_effects(point: Vector2, impact: Dictionary) -> void:
