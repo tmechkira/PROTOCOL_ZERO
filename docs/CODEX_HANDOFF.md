@@ -1,0 +1,165 @@
+# Codex handoff — Protocol Zero
+
+Snapshot: 2027-01-01. Latest gameplay commit at preparation: `ab18228`
+(pistol). This handoff is added in a later documentation commit; use `git log`
+and actual code as the current source of truth.
+
+## Vision and working agreement
+
+Youssef is learning Godot. Reply in Moroccan Arabic, explain nodes and Inspector
+settings simply, implement one requested part, run/test, commit locally, and wait.
+See [AGENTS.md](../AGENTS.md) for persistent instructions.
+
+Story: hostile AI machines oppress humanity. A young survivor gathers survivors,
+builds colonies and seeks a shutdown code. Intended final hero: dark hood and a
+glowing blue robotic arm. Current purchased character is a temporary small
+cartoon figure with dark hair/clothing, not that final design.
+
+## Implemented
+
+- Acceleration/deceleration on ground and in air; variable-height jump, one air
+  jump, 0.1 s coyote time and jump buffer, apex assistance, stronger falling
+  gravity, maximum fall speed.
+- Two normal dashes per landing, left/right/up aiming, queued second dash,
+  exact up-dash distance, second-dash sprite afterimages and GPU burst.
+- Super dash: hold E until fully charged, release; early release does nothing.
+  Exported distance/speed/damage/cooldown; swept once-per-dash hit detection.
+- Slide: short collider, deceleration, jump out when clear, prevents standing
+  under a ceiling, slow crawl after slide ends in a tunnel.
+- Super Down: damage/effect strength scales with actual slam height. Below
+  `min_height`, no damage, shockwave, dust or shake. S remains the original shortcut;
+  down + F in air also invokes it. Camera shake respects level bounds.
+- Automatic wall slide; wall jump away; brief input lock; no same-wall spam;
+  alternating walls remain climbable. **Air jump is consumed at wall contact**.
+- Falling ledge grab with RayCast2D and body/path clearance; up/Space climbs,
+  down drops, opposite + Space jumps away. Grab restores dashes, not air jumps.
+- Automatic vault over short, narrow obstacles only when a collision-free path
+  and supported landing exist. Retains incoming horizontal speed afterward.
+- Level boundaries, camera limits/follow, fall-below-level respawn.
+- AnimatedSprite2D hero. Existing rig motions baked to SpriteFrames; many parkour
+  states reuse Jump/Run/Roll poses rather than dedicated animations.
+- Independent Health component. Human HUD: five procedural hearts at top left;
+  half-heart display, red/high, orange/medium, last-heart blink, dark empty outlines,
+  per-damaged-heart shake. Health reaching zero currently does not kill the human.
+- Normal sword: F, three ground hits (15/20/30), one air slash (18), combo buffer,
+  active swing window, once per target per swing, wall occlusion, target knockback,
+  white flash, floating numbers and local hit stop.
+- Pistol: Q switches sword/pistol; mouse aim snaps to eight directions; left mouse
+  shoots/holds to repeat. 12 damage, 12-round magazine, 4 shots/s, 1.1 s reload on T.
+  Swept ray bullets stop on walls/enemies; code-drawn muzzle flash, visual recoil,
+  impact sparks; ammo display below hearts. Unlimited reserve ammo for now.
+  No shooting during super dash, slam, hanging, climb or vault. Running/jumping
+  remain available. Switching weapons cancels a reload without refilling ammo.
+
+## Not implemented / next work
+
+The user asked for pistol first, then rifle **after testing**. No pistol test result
+has been supplied yet. Next likely feature is a faster, weaker rifle with its own
+exports and gun selection, but wait for the user's feedback/instruction.
+
+Earlier requests were interrupted by later tasks:
+
+- Fire sword: burn over time, dedicated color, exported tuning, variant key.
+- Electric sword: brief stun and jump to one nearby enemy, dedicated color.
+- Pilotable robot: interact to enter/exit, move/jump, camera handover, separate
+  integrity, forced eject/disable at zero. Only human health/HUD was implemented.
+- Robot HUD: mechanical Energy Core Integrity, blue/orange/red, cracks/flicker.
+  **No robot or robot HUD exists in this checkout.**
+
+Longer-term plans, not authorized to build automatically: colonies, farming,
+crafting, looting, cave digging, real enemy AI, robots and unlockable abilities.
+Current combat targets are passive training targets, not enemy AI.
+
+## Controls (current, avoid collisions)
+
+| Action | Input |
+|---|---|
+| Move | A/D or left/right arrows |
+| Jump | Space |
+| Dash | Shift; up/W for up dash, otherwise held left/right or facing |
+| Super dash | Hold E, release after full charge |
+| Slide | Down or C |
+| Super Down | S in air, or down/S + F in air |
+| Ledge climb | Up/W or Space |
+| Ledge drop | Down/C/S |
+| Ledge jump away | Opposite direction + Space |
+| Sword | F when sword equipped |
+| Sword / pistol | Q |
+| Aim pistol | Mouse position, eight quantized sectors |
+| Shoot | Left mouse button |
+| Reload | T |
+| Health test | H damage 15, J heal 15, R full health |
+
+Health test inputs are raw key handling in `test_level.gd`, not Input Map actions.
+They can be disabled with `health_test_controls`. Reserve R unless deliberately
+redesigning the test controls with the user.
+
+## Architecture map
+
+| File / scene | Responsibility |
+|---|---|
+| `scripts/player.gd` | CharacterBody2D movement/state machine; calls weapon switch/hit-stop/reset hooks |
+| `scenes/player.tscn` | Standing 32×56 body, dynamic slide posture, wall/ledge/vault rays, visuals, health/HUD, sword/gun |
+| `scripts/hero_visual.gd` | Reads movement states, plays SpriteFrames, flips sprite, pauses animation for sword hit stop |
+| `scripts/health.gd` | Independent health, `changed`, `depleted`, damage/heal/reset |
+| `scripts/human_hud.gd`, `health_heart.gd` | HUD binding and procedural hearts |
+| `scripts/sword_combat.gd` | Combo timing, queries, target deduplication, sword drawing and local hit stop |
+| `scripts/sword_target.gd` | Passive CharacterBody2D target; health, knockback, flash, numbers, auto reset at zero |
+| `scripts/gun_combat.gd` | Equip state, aim, ammo/reload/fire cooldown, gun/muzzle drawing, ammo label |
+| `scripts/pistol_bullet.gd`, `bullet_impact.gd` | Swept ray bullet and procedural impact particles |
+| `scripts/super_dash_hitbox.gd` | Actual-travel swept hitbox; per-dash target deduplication |
+| `scripts/test_dummy.gd` | Older Area2D diagnostic targets counting damage; separate from health-based sword targets |
+| `scripts/test_level.gd` | Respawn, health-test keys, optional slam readout |
+| `scripts/camera_shake.gd`, `slam_wave.gd` | Bounded shake and procedural expanding shockwave |
+| `scenes/dust.tscn`, `dash_burst.tscn` | GPU particles and simple shader |
+
+Damage uses `take_damage(amount)`. Health-based targets forward to their Health
+child. Sword optionally calls `receive_knockback` and `start_hit_stop`; bullets
+optionally call `receive_knockback`. Filters: `sword_vulnerable`, `gun_vulnerable`,
+`super_dash_vulnerable`, `super_down_vulnerable`. World uses collision layer 1;
+damage targets use layer 2. Do not merge group semantics accidentally.
+
+Hit stop is local to player/sword and the struck target, not global time scaling.
+The sword cancels for incompatible movement states or when pistol is equipped.
+Gun recoil changes drawing only, never player velocity.
+
+## Assets and portability
+
+- `NewItems/`: 27 original ZIP/RAR archives copied byte-for-byte, around 171 MB.
+  `inventory.json` records SHA-256 checksums. Both separately named SFX RAR copies
+  were deliberately retained. `.gdignore` prevents Godot import, not Git tracking.
+- `art/hero/source`: purchased Layer Lab Minimal Character Maker extracted with
+  `res://` resource paths relocated into this project. Original archive retained.
+- Source animations: Idle, Walk, Attack, Skill, Run, Roll, Jump, Jump Attack, Dance,
+  Victory, Defeat, Stun, Dead1/2/3, Double Attack, four Fishing animations.
+- `art/hero/frames`: baked Idle/Run/Jump/Roll, 128×128 frames, manifest.
+  `hero_frames.tres` maps named gameplay states; `animation_mapping.json` documents
+  reuse. `tools/bake_hero.gd` requires a graphical renderer, not headless.
+- All runtime resources are local. No dependency on the original Desktop path or
+  temporary files is required to play. `.godot/` is regenerated on import.
+
+## Known limits / cautions
+
+- Hero has no final hood/robot arm art. Sword is a procedural blade/slash over the
+  existing sprite, not a newly baked dedicated attack animation.
+- Hearts round positive health upward to the nearest half-heart for display;
+  damage values remain exact. With 100 HP, half a heart is 10 HP; H still deals 15.
+- Human health zero and falling respawn do not yet implement a death/health-reset loop.
+- Training target labels may overlap floating numbers briefly; targets auto reset
+  after zero health rather than being removed permanently.
+- Rifle, burn and stun exports do not yet exist: don't claim those variants work.
+- Earlier movement docs/tests may mention air-jump recharge at walls. That rule
+  was superseded; `tests/wall_jump_no_air_check.gd` is the current regression.
+- Historical tests in the first PC's `%TEMP%` are NOT portable or committed.
+  Use the repository tests listed in `TESTING.md`; add focused tests when needed.
+
+## Git state and transfer
+
+Remote: `https://github.com/tmechkira/PROTOCOL_ZERO.git`, branch `main`.
+Before this handoff, remote `main` and local HEAD both resolved to
+`ab18228d42bdc8546e1e39ca33f20800c7a743a1`, with a clean worktree. That was a
+point-in-time check, not a guarantee that future commits have been pushed.
+
+After the documentation commit, the user must push it (or explicitly request a
+push) for these Markdown files to appear on the other PC. Check `git ls-remote`
+against `git rev-parse HEAD` when asked whether GitHub is up to date.

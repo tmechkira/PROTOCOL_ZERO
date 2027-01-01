@@ -1,0 +1,111 @@
+# Running and checking Protocol Zero on another PC
+
+## Setup
+
+Work in the directory containing `project.godot` and `.git`. Install Godot 4
+(last verified: 4.8 stable). The original machine's executable path is not portable.
+Use Godot's console executable for logs, and the normal executable for the visible game.
+
+PowerShell example — replace the executable path:
+
+```powershell
+$godotExe = 'C:\path\to\Godot_console.exe'
+& $godotExe --headless --path . --editor --import --quit
+& $godotExe --path . res://scenes/pistol_test.tscn
+```
+
+In the editor: F5 runs `scenes/test_level.tscn`; F6 runs the open scene.
+Import first on a fresh clone so textures and script classes are available.
+Do not commit the generated `.godot/` folder.
+
+## Available playable scenes
+
+| Scene | What to check |
+|---|---|
+| `scenes/test_level.tscn` | Full movement course, tunnel, slam platforms, pillars, camera limits and respawn |
+| `scenes/wall_jump_test.tscn` | Alternating pillar wall jumps, no extra air jump after wall contact |
+| `scenes/ledge_test.tscn` | Hang/climb/drop/jump-away, blocked ceiling rejection |
+| `scenes/vault_test.tscn` | 24/48 px obstacles auto-vault, 112 px wall blocked |
+| `scenes/super_dash_test.tscn` | Early/full E release, vulnerable versus immune old targets |
+| `scenes/sword_test.tscn` | Three-hit combo, air slash, down+F slam, damage feedback |
+| `scenes/pistol_test.tscn` | Q, mouse aim/fire, T reload, eight directions, walls, shooting while moving |
+
+All scenes use the same player resource. Hearts and ammo are in a CanvasLayer at
+top left. H/J/R health testing is enabled by default in these levels.
+
+## Committed automated tests
+
+Run relevant tests for the changed feature, not necessarily all tests for a small
+documentation/UI change. For movement/combat integration changes, use the broader set:
+
+```powershell
+$checks = @(
+    'wall_jump_no_air_check',
+    'ledge_check',
+    'vault_check',
+    'hero_visual_check',
+    'human_hud_check',
+    'sword_check',
+    'pistol_check'
+)
+foreach ($check in $checks) {
+    & $godotExe --headless --path . --script "res://tests/$check.gd" --quit-after 1600
+    if ($LASTEXITCODE -ne 0) { throw "Check failed: $check" }
+}
+```
+
+Inspect the output as well as exit codes. Some older assertion-style tests can
+stop their coroutine without exiting Godot, then reach `--quit-after`; a zero exit
+code alone is not proof of success. Require the expected PASS messages and no
+`SCRIPT ERROR`, `Assertion failed`, or nonzero failure count.
+
+| Test | Expected evidence |
+|---|---|
+| `wall_jump_no_air_check.gd` | Three alternating jumps pass; same-wall spam blocked; extra air jump blocked; landing restores normal double jump |
+| `ledge_check.gd` | `LEDGE CHECK FAILURES: 0` |
+| `vault_check.gd` | `VAULT CHECK FAILURES: 0` |
+| `hero_visual_check.gd` | `HERO VISUAL CHECK FAILURES: 0` |
+| `human_hud_check.gd` | `HUMAN HUD CHECK FAILURES: 0` |
+| `sword_check.gd` | `SWORD CHECK FAILURES: 0` |
+| `pistol_check.gd` | `PISTOL CHECK FAILURES: 0` |
+
+Graphical verification (omit `--headless`) is required for visual effects:
+
+```powershell
+& $godotExe --path . --script res://tests/human_hud_check.gd --quit-after 600
+& $godotExe --path . --script res://tests/pistol_check.gd --quit-after 1000
+```
+
+The human HUD and hero visual tests can save preview images under `user://`.
+On Windows this is normally `%APPDATA%\Godot\app_userdata\Protocol Zero\`.
+Tests exercise mechanics but do not replace the user's feel/playability check.
+
+Historical jump/dash/slide/slam scripts created under the first machine's `%TEMP%`
+are not included in Git. Do not assume they exist on the new PC. The manual
+movement course remains useful for those mechanics.
+
+## Before committing / handing back
+
+1. Inspect `git diff` and run `git diff --check`.
+2. Run appropriate tests; inspect the logs and visually check changed effects.
+3. Restart only this project's gameplay process; don't close unrelated games or editors.
+4. Launch the relevant scene for the user.
+5. Commit only intended files and report the commit hash, controls and how to test.
+6. Stop for the user's test before the next feature.
+
+For Markdown-only changes, verify links and file paths instead of rerunning the
+entire gameplay suite. A quick project launch is enough to honor the user's
+automatic-run preference.
+
+## Verify transfer to GitHub
+
+```powershell
+git status --short
+git rev-parse HEAD
+git ls-remote origin refs/heads/main
+```
+
+Matching hashes mean remote `main` has the same committed tree. A clean worktree
+means there are no tracked/untracked local changes shown by `git status`. Use
+GitHub Desktop **Push origin** to transfer new commits, then **Fetch/Pull** on the
+other PC. Never say a local commit was uploaded without checking.
