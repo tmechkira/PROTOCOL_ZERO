@@ -2,6 +2,7 @@ extends CharacterBody2D
 
 const BODY := preload("res://art/enemy/servos_actuators_01.png")
 const SPARKS := preload("res://scripts/bullet_impact.gd")
+const LOOT := preload("res://scenes/robot_loot.tscn")
 enum State { PATROL, DETECT, CHASE, ATTACK, HURT, DEATH }
 
 @export var player: CharacterBody2D
@@ -17,6 +18,9 @@ enum State { PATROL, DETECT, CHASE, ATTACK, HURT, DEATH }
 @export_range(0.05, 1) var hurt_time := 0.18
 @export var special_push := Vector2(245, 155)
 @export var gravity := 1200.0
+@export_group("Loot")
+@export_range(0, 999) var metal_drop := 6
+@export_range(0, 999) var electronics_drop := 3
 
 var state := State.PATROL
 var facing := -1.0
@@ -60,6 +64,11 @@ func die() -> void:
 	var sparks = SPARKS.new()
 	get_parent().add_child(sparks)
 	sparks.global_position = global_position
+	if metal_drop > 0 or electronics_drop > 0:
+		var loot = LOOT.instantiate()
+		loot.amounts = Vector2i(metal_drop, electronics_drop)
+		loot.position = position
+		get_parent().call_deferred("add_child", loot)
 
 func ray_hits_world(from: Vector2, to: Vector2) -> bool:
 	var ray := PhysicsRayQueryParameters2D.create(from, to, 1, [get_rid()])

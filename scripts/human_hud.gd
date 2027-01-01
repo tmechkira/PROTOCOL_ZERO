@@ -23,6 +23,13 @@ func _ready() -> void:
 		hearts.append(heart)
 	health.changed.connect(update_health)
 	update_health(health.current_health, health.max_health)
+	var upgrades = get_parent().get_node("WeaponUpgrades")
+	upgrades.resources_changed.connect(update_resources)
+	update_resources(upgrades.resources)
+
+func update_resources(amounts: Vector2i) -> void:
+	$Root/Resources/Metal.text = "Metal   %d" % amounts.x
+	$Root/Resources/Electronics.text = "Electronics   %d" % amounts.y
 
 func update_health(current: float, maximum: float) -> void:
 	var ratio := clampf(current / maxf(maximum, 1.0), 0.0, 1.0)

@@ -54,8 +54,9 @@ other projects. The user's latest instructions override older project notes.
 ## Current stopping point
 
 Pistol and rifle accepted. Hold Tab and move to equip instantly. Release to close.
-Step 20 ground enemy accepted. Step 21 death and respawn awaits user testing in
-scenes/death_test.tscn. No loot. Checkpoints last for the current run.
+Step 20 and Step 21 accepted. Basic loot and weapon upgrades await testing in
+scenes/loot_test.tscn. G near the station upgrades the equipped weapon.
+Resources, upgrades and checkpoints last for the current run.
 Fire/electric swords and the pilotable robot/robot HUD are also NOT implemented.
 Do not interpret old plans or the user's phrase "keep robot HUD" as proof that
 robot code exists. Confirm actual repository contents.

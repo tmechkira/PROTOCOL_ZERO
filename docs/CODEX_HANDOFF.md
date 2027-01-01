@@ -1,6 +1,6 @@
 # Codex handoff — Protocol Zero
 
-Step 21 — ground enemy accepted. Death and respawn implemented, awaiting player test.
+Step 21 accepted. Basic loot and weapon upgrades implemented, awaiting player test.
 Steps 18 and 19 remain unimplemented.
 Use `git log` and actual code as the current source of truth.
 
@@ -87,9 +87,15 @@ cartoon figure with dark hair/clothing, not that final design.
   charges, sword and full magazines. test_level.gd clears bullets and recreates
   respawn_enemy instances at their initial transforms with Inspector overrides.
 
+- GroundRobot drops one bundle of metal and electronic components on depletion.
+  Walk over it to collect. HumanHUD shows both totals. Use G near UpgradeStation
+  with the wheel closed. Each weapon has three purchases starting at level zero.
+  Player/WeaponUpgrades keeps costs, bonuses, levels and resources during this run.
+  Respawn preserves purchases and refills the upgraded magazine. See [loot.md](loot.md).
+
 ## Not implemented / next work
 
-Wait for feedback on `scenes/death_test.tscn`. No loot yet.
+Wait for feedback on `scenes/loot_test.tscn`. No inventory, crafting or disk saves.
 
 Earlier requests were interrupted by later tasks:
 
@@ -122,6 +128,7 @@ The previous training ranges still use passive targets.
 | Aim guns | Mouse position, eight quantized sectors |
 | Shoot | Left mouse button |
 | Reload | T |
+| Upgrade equipped weapon | G at the station |
 | Health test | H damage 15, J heal 15, R full health |
 
 Health test inputs are raw key handling in `test_level.gd`, not Input Map actions.

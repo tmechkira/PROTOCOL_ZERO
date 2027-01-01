@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0" || goto missing
 if not exist "project.godot" goto missing
-if not exist "scenes\death_test.tscn" goto missing
+if not exist "scenes\loot_test.tscn" goto missing
 
 set "engine=%LOCALAPPDATA%\Programs\Godot-4.8\Godot_v4.8-stable_win64.exe"
 if exist "%engine%" goto run
@@ -21,12 +21,12 @@ pause
 exit /b 1
 
 :missing
-echo Keep this launcher beside project.godot with scenes\death_test.tscn available.
+echo Keep this launcher beside project.godot with scenes\loot_test.tscn available.
 pause
 exit /b 1
 
 :run
-start "Protocol Zero" "%engine%" --path . res://scenes/death_test.tscn
+start "Protocol Zero" "%engine%" --path . res://scenes/loot_test.tscn
 if errorlevel 1 (
     echo Could not start Godot.
     pause

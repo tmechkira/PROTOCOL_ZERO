@@ -1,0 +1,18 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/death_test.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/upgrade_station.tscn" id="2"]
+
+[node name="LootTest" instance=ExtResource("1")]
+
+[node name="GroundRobot" parent="." index="5"]
+position = Vector2(916, 544)
+
+[node name="Instructions" parent="." index="6"]
+text = "SALVAGE     /     Defeat the robot and walk over the parts.
+Choose a weapon with Q or Tab. Press G at the workbench.
+Each weapon has three upgrades."
+
+[node name="UpgradeStation" parent="." node_paths=PackedStringArray("player") instance=ExtResource("2")]
+position = Vector2(620, 568)
+player = NodePath("../Player")

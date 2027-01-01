@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/super_dash_hitbox.gd" id="2"]
@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://scripts/sword_combat.gd" id="7_sword"]
 
 [ext_resource type="Script" path="res://scripts/gun_combat.gd" id="8_gun"]
+[ext_resource type="Script" path="res://scripts/weapon_upgrades.gd" id="9_upgrades"]
 
 [sub_resource type="RectangleShape2D" id="SwordShape"]
 size = Vector2(60, 48)
@@ -107,3 +108,6 @@ shape = SubResource("SwordShape")
 
 [node name="GunCombat" type="Node2D" parent="."]
 script = ExtResource("8_gun")
+
+[node name="WeaponUpgrades" type="Node" parent="."]
+script = ExtResource("9_upgrades")
