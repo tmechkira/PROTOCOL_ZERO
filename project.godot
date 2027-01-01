@@ -37,6 +37,11 @@ dash={
 "events": [Object(InputEventKey,"physical_keycode":4194325)]
 }
 
+dash_up={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":4194320), Object(InputEventKey,"physical_keycode":87)]
+}
+
 super_dash={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":69)]

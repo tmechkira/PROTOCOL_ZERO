@@ -1,6 +1,7 @@
 ﻿extends CharacterBody2D
 
 const DUST_SCENE = preload("res://scenes/dust.tscn")
+const DASH_BURST_SCENE = preload("res://scenes/dash_burst.tscn")
 
 @export_group("Horizontal Movement")
 @export var run_speed: float = 280.0
@@ -42,6 +43,11 @@ const DUST_SCENE = preload("res://scenes/dust.tscn")
 @export_range(0.0, 1.0) var dash_momentum_retention: float = 0.45
 ## Seconds to remember a press while awaiting cooldown, landing, or control.
 @export_range(0.0, 0.5) var dash_buffer_time: float = 0.1
+@export_range(1, 5) var dash_count: int = 2
+@export_range(1.0, 1000.0, 1.0, "or_greater") var up_dash_distance: float = 180.0
+@export var dash_effect_color: Color = Color(0.1, 0.65, 1.0, 0.75)
+@export_range(0.01, 0.2) var dash_afterimage_interval: float = 0.025
+@export_range(0.05, 1.0) var dash_afterimage_lifetime: float = 0.22
 
 @export_group("Slide")
 @export_range(1.0, 1500.0) var slide_speed: float = 500.0
@@ -75,9 +81,14 @@ var wall_jump_lock_remaining: float = 0.0
 var last_wall_jump_side: int = 0
 var last_wall_jump_id: int = 0
 var facing_direction: float = 1.0
-var dash_direction: float = 1.0
+var dash_direction: Vector2 = Vector2.RIGHT
 var is_dashing: bool = false
-var air_dash_used: bool = false
+var dashes_used: int = 0
+var dash_distance_remaining: float = 0.0
+var buffered_dash_direction: Vector2 = Vector2.RIGHT
+var dash_chain_queued: bool = false
+var dash_has_effect: bool = false
+var afterimage_remaining: float = 0.0
 var dash_remaining: float = 0.0
 var dash_cooldown_remaining: float = 0.0
 var dash_buffer_remaining: float = 0.0
@@ -120,12 +131,13 @@ func _physics_process(delta: float) -> void:
 	var dash_pressed := Input.is_action_just_pressed("dash")
 	if dash_pressed and not is_super_dashing:
 		dash_buffer_remaining = dash_buffer_time
+		buffered_dash_direction = get_requested_dash_direction()
+		if is_dashing and dashes_used < dash_count:
+			dash_chain_queued = true
 	var direction := Input.get_axis("move_left", "move_right")
 	if not is_dashing and not is_super_dashing and wall_jump_lock_remaining <= 0.0 and not is_zero_approx(direction):
 		facing_direction = signf(direction)
 	var grounded := is_on_floor() and velocity.y >= 0.0
-	if grounded:
-		air_dash_used = false
 	jump_buffer_remaining = maxf(jump_buffer_remaining - delta, 0.0)
 	var pressed := Input.is_action_just_pressed("jump")
 	if pressed:
@@ -133,9 +145,10 @@ func _physics_process(delta: float) -> void:
 	update_super_charge(delta)
 	if is_super_dashing:
 		dash_buffer_remaining = 0.0
+		dash_chain_queued = false
 		process_super_dash(delta, grounded)
 		return
-	if dash_pressed or dash_buffer_remaining > 0.0:
+	if dash_pressed or dash_buffer_remaining > 0.0 or dash_chain_queued:
 		try_dash(grounded)
 	if is_dashing:
 		process_dash(delta, grounded)
@@ -187,7 +200,8 @@ func _physics_process(delta: float) -> void:
 
 	if is_on_floor():
 		apex_assist_active = false
-		air_dash_used = false
+		if not grounded:
+			dashes_used = 0
 		last_wall_jump_side = 0
 		last_wall_jump_id = 0
 		jumps_used = 0
@@ -210,10 +224,19 @@ func apply_horizontal_movement(direction: float, grounded: bool, delta: float) -
 	velocity.x = move_toward(velocity.x, target_speed, (deceleration if braking else acceleration) * delta)
 
 
-func try_dash(grounded: bool) -> void:
+func get_requested_dash_direction() -> Vector2:
+	if Input.is_action_pressed("dash_up"):
+		return Vector2.UP
+	var horizontal := Input.get_axis("move_left", "move_right")
+	if not is_zero_approx(horizontal):
+		return Vector2(signf(horizontal), 0.0)
+	return Vector2(facing_direction, 0.0)
+
+
+func try_dash(_grounded: bool) -> void:
 	if is_dashing or is_super_dashing or dash_cooldown_remaining > 0.0 or wall_jump_lock_remaining > 0.0:
 		return
-	if not grounded and air_dash_used:
+	if dashes_used >= dash_count:
 		return
 	if is_low_profile:
 		if not try_stand_up():
@@ -221,24 +244,37 @@ func try_dash(grounded: bool) -> void:
 		end_slide()
 	cancel_super_charge()
 	dash_buffer_remaining = 0.0
+	dash_chain_queued = false
 	apex_assist_active = false
 	is_dashing = true
 	is_wall_sliding = false
-	dash_direction = facing_direction
-	dash_remaining = dash_duration
-	if not grounded:
-		air_dash_used = true
-		coyote_remaining = 0.0
+	dash_direction = buffered_dash_direction
+	if not is_zero_approx(dash_direction.x):
+		facing_direction = dash_direction.x
+	dashes_used += 1
+	dash_distance_remaining = up_dash_distance if dash_direction == Vector2.UP else dash_speed * dash_duration
+	dash_remaining = dash_distance_remaining / dash_speed
+	coyote_remaining = 0.0
+	dash_has_effect = dashes_used == 2
+	afterimage_remaining = 0.0
+	if dash_has_effect:
+		spawn_dash_burst()
+		spawn_dash_afterimage()
 
 
 func process_dash(delta: float, grounded: bool) -> void:
 	# No gravity during the dash; snapping maintains existing floor contact.
-	velocity = Vector2(dash_direction * dash_speed, 0.0)
+	var start := global_position
+	var step_distance := minf(dash_speed * delta, dash_distance_remaining)
+	velocity = dash_direction * step_distance / delta
 	move_and_slide()
-	if grounded:
+	if grounded and dash_direction.y == 0.0:
 		apply_floor_snap()
+	var travelled := maxf((global_position - start).dot(dash_direction), 0.0)
+	dash_distance_remaining = maxf(dash_distance_remaining - travelled, 0.0)
 	if is_on_floor():
-		air_dash_used = false
+		if not grounded:
+			dashes_used = 0
 		jumps_used = 0
 		last_wall_jump_side = 0
 		last_wall_jump_id = 0
@@ -246,14 +282,46 @@ func process_dash(delta: float, grounded: bool) -> void:
 		if not grounded:
 			spawn_dust()
 	else:
-		air_dash_used = true
 		coyote_remaining = 0.0
+	if dash_has_effect:
+		afterimage_remaining -= delta
+		if afterimage_remaining <= 0.0:
+			spawn_dash_afterimage()
+			afterimage_remaining = dash_afterimage_interval
 	dash_remaining = maxf(dash_remaining - delta, 0.0)
-	if dash_remaining <= 0.0 or is_on_wall():
+	var blocked := (dash_direction.x != 0.0 and is_on_wall()) or (dash_direction.y < 0.0 and is_on_ceiling())
+	if dash_distance_remaining <= 0.01 or blocked or travelled < 0.001:
 		is_dashing = false
 		dash_remaining = 0.0
-		dash_cooldown_remaining = dash_cooldown
-		velocity.x = 0.0 if is_on_wall() else dash_direction * dash_speed * dash_momentum_retention
+		dash_distance_remaining = 0.0
+		dash_has_effect = false
+		# Remaining charges can chain immediately; landing alone replenishes them.
+		dash_cooldown_remaining = dash_cooldown if dashes_used >= dash_count else 0.0
+		velocity = Vector2.ZERO if blocked else Vector2(dash_direction.x * dash_speed * dash_momentum_retention, 0.0)
+
+
+func spawn_dash_afterimage() -> void:
+	var ghost := Polygon2D.new()
+	ghost.name = "DashAfterimage"
+	ghost.polygon = body_visual.polygon
+	ghost.color = dash_effect_color
+	ghost.z_index = -1
+	get_parent().add_child(ghost, true)
+	ghost.global_transform = body_visual.global_transform
+	var fade := ghost.create_tween()
+	fade.tween_property(ghost, "modulate:a", 0.0, dash_afterimage_lifetime)
+	fade.tween_callback(ghost.queue_free)
+
+
+func spawn_dash_burst() -> void:
+	var burst := DASH_BURST_SCENE.instantiate() as GPUParticles2D
+	burst.modulate = dash_effect_color
+	burst.process_material = burst.process_material.duplicate()
+	burst.process_material.direction = Vector3(-dash_direction.x, -dash_direction.y, 0.0)
+	get_parent().add_child(burst)
+	burst.global_position = global_position
+	burst.finished.connect(burst.queue_free)
+	burst.restart()
 
 
 func try_start_slide(grounded: bool, direction: float) -> void:
@@ -367,7 +435,8 @@ func process_super_dash(delta: float, grounded: bool) -> void:
 	var travelled := absf(global_position.x - start.x)
 	super_distance_remaining = maxf(super_distance_remaining - travelled, 0.0)
 	if is_on_floor():
-		air_dash_used = false
+		if not grounded:
+			dashes_used = 0
 		jumps_used = 0
 		last_wall_jump_side = 0
 		last_wall_jump_id = 0
@@ -411,7 +480,6 @@ func try_wall_jump() -> void:
 	last_wall_jump_id = wall_id
 	cancel_super_charge()
 	facing_direction = -side
-	air_dash_used = false
 	velocity = Vector2(-side * wall_jump_force_x, -wall_jump_force_y)
 	wall_jump_lock_remaining = wall_jump_input_lock
 	apex_assist_active = false
@@ -462,7 +530,11 @@ func reset_jump_state() -> void:
 	super_cooldown_remaining = 0.0
 	super_hitbox.end_dash()
 	is_dashing = false
-	air_dash_used = false
+	dashes_used = 0
+	dash_distance_remaining = 0.0
+	dash_chain_queued = false
+	dash_has_effect = false
+	afterimage_remaining = 0.0
 	dash_remaining = 0.0
 	dash_cooldown_remaining = 0.0
 	wall_jump_lock_remaining = 0.0

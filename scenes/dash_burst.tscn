@@ -1,0 +1,47 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Shader" path="res://shaders/dust.gdshader" id="1"]
+
+[sub_resource type="ShaderMaterial" id="DrawMaterial"]
+shader = ExtResource("1")
+
+[sub_resource type="Gradient" id="White"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 1)
+
+[sub_resource type="GradientTexture2D" id="Texture"]
+gradient = SubResource("White")
+width = 12
+height = 12
+
+[sub_resource type="Gradient" id="Fade"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="FadeTexture"]
+gradient = SubResource("Fade")
+
+[sub_resource type="ParticleProcessMaterial" id="Process"]
+particle_flag_disable_z = true
+emission_shape = 3
+emission_box_extents = Vector3(10, 18, 0)
+direction = Vector3(-1, 0, 0)
+spread = 100.0
+initial_velocity_min = 80.0
+initial_velocity_max = 180.0
+gravity = Vector3(0, 0, 0)
+damping_min = 60.0
+damping_max = 100.0
+scale_min = 0.25
+scale_max = 0.65
+color_ramp = SubResource("FadeTexture")
+
+[node name="DashBurst" type="GPUParticles2D"]
+material = SubResource("DrawMaterial")
+emitting = false
+amount = 28
+process_material = SubResource("Process")
+texture = SubResource("Texture")
+lifetime = 0.32
+one_shot = true
+explosiveness = 1.0
+local_coords = false
+visibility_rect = Rect2(-160, -160, 320, 320)
