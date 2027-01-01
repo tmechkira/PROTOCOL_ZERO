@@ -1,5 +1,7 @@
 extends Control
 
+signal weapon_selected(index: int)
+
 const ART := "res://art/hero/source/textures/packs/parts_pack_base/thumbnail/"
 const ICONS := {
 	"SWORD": preload(ART + "sword/fa_wp_main_sword_001_blue.png"),
@@ -19,25 +21,24 @@ var hovered := -1
 func open(equipped: int, weapons: Array) -> void:
 	names = weapons
 	current = equipped
+	hovered = -1
 	show()
-	preview(get_local_mouse_position())
 	queue_redraw()
-
-func close() -> int:
-	hide()
-	return current if hovered < 0 else hovered
 
 func _input(event: InputEvent) -> void:
 	if visible and event is InputEventMouseMotion:
-		preview(make_canvas_position_local(event.position))
+		select_at(make_canvas_position_local(event.position))
 
-func preview(point: Vector2) -> void:
+func select_at(point: Vector2) -> void:
 	var offset := point - size * 0.5
 	var index := -1
 	if offset.length() >= dead_zone:
 		index = posmod(roundi((offset.angle() + PI / 2) * names.size() / TAU), names.size())
 	if index != hovered:
 		hovered = index
+		if index >= 0 and index != current:
+			current = index
+			weapon_selected.emit(index)
 		queue_redraw()
 
 func caption(at: Vector2, title: String, pixels: int, color: Color) -> void:
@@ -69,6 +70,6 @@ func _draw() -> void:
 		caption(at + Vector2(0, 26), names[i].replace("_", " "), 14, CYAN if selected else Color.WHITE)
 		if i == current:
 			caption(at + Vector2(0, 42), "EQUIPPED", 10, GOLD)
-	caption(center - Vector2(0, 12), "RELEASE TAB", 11, Color("a1b6cc"))
-	caption(center + Vector2(0, 10), "KEEP" if hovered < 0 else names[hovered].replace("_", " "), 16, CYAN)
-	caption(center + Vector2(0, radius + 38), "Move to center to keep weapon", 13, Color("c3d4e8"))
+	caption(center - Vector2(0, 12), "EQUIPPED", 11, GOLD)
+	caption(center + Vector2(0, 10), names[current].replace("_", " "), 16, CYAN)
+	caption(center + Vector2(0, radius + 38), "Move to equip  /  Release TAB to close", 13, Color("c3d4e8"))

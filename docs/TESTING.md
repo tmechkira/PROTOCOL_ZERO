@@ -83,7 +83,7 @@ Graphical verification (omit `--headless`) is required for visual effects:
 & $godotExe --path . --script res://tests/weapon_wheel_check.gd --quit-after 600
 ```
 
-In the rifle range hold Tab, point up for sword, lower right for pistol or lower left for rifle. Check the gold equipped marker and cyan preview. Release at center to keep the current weapon. Verify Q still cycles after closing.
+In the rifle range hold Tab, point up for sword, lower right for pistol or lower left for rifle. Check that the equipped marker and HUD change immediately across sectors during one hold. Center keeps the last choice. Release closes the wheel. Verify Q still cycles after closing.
 
 The human HUD and hero visual tests can save preview images under `user://`.
 On Windows this is normally `%APPDATA%\Godot\app_userdata\Protocol Zero\`.

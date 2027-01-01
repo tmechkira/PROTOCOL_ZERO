@@ -64,6 +64,7 @@ var shots_fired := 0
 @onready var ammo_label: Label = get_parent().get_node("HumanHUD/Root/Panel/Content/Ammo")
 
 func _ready() -> void:
+	wheel.weapon_selected.connect(equip_weapon)
 	update_counter()
 
 func update_weapon_selection() -> void:
@@ -73,7 +74,7 @@ func update_weapon_selection() -> void:
 			flash_remaining = 0.0
 			player.cancel_super_charge()
 	elif wheel.visible:
-		equip_weapon(wheel.close())
+		wheel.hide()
 	elif Input.is_action_just_pressed("switch_weapon"):
 		equip_weapon((weapon + 1) % Weapon.size())
 

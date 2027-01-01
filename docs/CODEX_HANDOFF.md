@@ -55,8 +55,8 @@ cartoon figure with dark hair/clothing, not that final design.
   and cooldowns. Switching cancels reload. Spread grows with fire and recovers on
   release. Tune Player/GunCombat → Rifle. See [rifle.md](rifle.md).
 
-- Weapon wheel: hold Tab, hover with the mouse, release to equip. Center keeps
-  the current weapon. Gold marks equipped, cyan marks preview. Movement continues.
+- Weapon wheel: hold Tab and move the mouse to equip instantly. Release only closes.
+  Center keeps the last selection. Gold marks equipped, cyan marks hover. Movement continues.
   Opening cancels sword attacks and super charge, blocks new attacks, shots and Q.
   Switching uses the same equip_weapon method as Q. Tune radius and dead zone
   on HumanHUD/Root/WeaponWheel in scenes/human_hud.tscn.
@@ -95,7 +95,7 @@ Current combat targets are passive training targets, not enemy AI.
 | Ledge drop | Down/C/S |
 | Ledge jump away | Opposite direction + Space |
 | Sword | F when sword equipped |
-| Sword / pistol / rifle | Q cycles, or hold Tab and release over a sector |
+| Sword / pistol / rifle | Q cycles, or hold Tab and move to a sector |
 | Aim guns | Mouse position, eight quantized sectors |
 | Shoot | Left mouse button |
 | Reload | T |

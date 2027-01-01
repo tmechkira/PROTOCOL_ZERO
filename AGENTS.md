@@ -53,7 +53,7 @@ other projects. The user's latest instructions override older project notes.
 
 ## Current stopping point
 
-Pistol and rifle accepted. Hold Tab for the weapon wheel, aim and release to equip.
+Pistol and rifle accepted. Hold Tab and move to equip instantly. Release to close.
 Step 17 is awaiting the user's test.
 Fire/electric swords and the pilotable robot/robot HUD are also NOT implemented.
 Do not interpret old plans or the user's phrase "keep robot HUD" as proof that
