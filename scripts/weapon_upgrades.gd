@@ -28,8 +28,8 @@ func collect(amounts: Vector2i) -> void:
 	resources += amounts
 	resources_changed.emit(resources)
 
-func cost() -> Vector2i:
-	match gun.weapon:
+func cost(weapon: int = gun.weapon) -> Vector2i:
+	match weapon:
 		Weapon.SWORD:
 			return Vector2i(sword_metal_cost, sword_electronics_cost)
 		Weapon.PISTOL:
@@ -37,8 +37,8 @@ func cost() -> Vector2i:
 		_:
 			return Vector2i(rifle_metal_cost, rifle_electronics_cost)
 
-func bonus_text() -> String:
-	match gun.weapon:
+func bonus_text(weapon: int = gun.weapon) -> String:
+	match weapon:
 		Weapon.SWORD:
 			return "+%d damage" % sword_damage_bonus
 		Weapon.PISTOL:
@@ -46,15 +46,14 @@ func bonus_text() -> String:
 		_:
 			return "+%d rounds" % rifle_magazine_bonus
 
-func affordable() -> bool:
-	var price := cost()
+func affordable(weapon: int = gun.weapon) -> bool:
+	var price := cost(weapon)
 	return resources.x >= price.x and resources.y >= price.y
 
-func upgrade() -> bool:
-	var weapon: int = gun.weapon
-	if get_parent().is_dead or gun.wheel.visible or levels[weapon] >= MAX_LEVEL or not affordable():
+func upgrade(weapon: int = gun.weapon) -> bool:
+	if get_parent().is_dead or gun.wheel.visible or levels[weapon] >= MAX_LEVEL or not affordable(weapon):
 		return false
-	resources -= cost()
+	resources -= cost(weapon)
 	levels[weapon] += 1
 	match weapon:
 		Weapon.SWORD:

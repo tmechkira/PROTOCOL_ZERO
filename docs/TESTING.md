@@ -28,11 +28,11 @@ Do not commit the generated `.godot/` folder.
 | `scenes/vault_test.tscn` | 24/48 px obstacles auto-vault, 112 px wall blocked |
 | `scenes/super_dash_test.tscn` | Early/full E release, vulnerable versus immune old targets |
 | `scenes/sword_test.tscn` | Three-hit combo, air slash, down+F slam, damage feedback |
-| `scenes/pistol_test.tscn` | Q, mouse aim/fire, T reload, eight directions, walls, shooting while moving |
+| `scenes/pistol_test.tscn` | Q, mouse aim/fire, T reload, arbitrary angles, walls, shooting while moving |
 | `scenes/rifle_test.tscn` | Tab wheel or Q twice, hold fire, spread recovery, T reload, magazine retention, Q back to sword |
 | `scenes/enemy_test.tscn` | Watch patrol turn at the gap, jump across, dodge the red warning, check hearts and knockback. Restart with F6 after the robot dies. |
 | `scenes/death_test.tscn` | Cross the gap and touch the beacon. Lose all HP, check input lock, full hearts, blinking, enemy reset, then drop into the gap to test immediate return. |
-| `scenes/loot_test.tscn` | Kill robot, collect parts on foot, equip via Q/Tab, press G at station. Check costs, level cap and retained upgrades after falling. |
+| `scenes/loot_test.tscn` | Kill robot, collect parts on foot, press G at station, choose a weapon, click Upgrade, close with Esc. Check costs, level cap and retained upgrades after falling. |
 | `scenes/area_01.tscn` | Reach Terminus, check both beacons, G station and escalating patrols. Health debug keys are disabled here. |
 
 The full route uses a longer timeout. Run it separately from short checks.
@@ -80,7 +80,7 @@ code alone is not proof of success. Require the expected PASS messages and no
 
 | Test | Expected evidence |
 |---|---|
-| `wall_jump_no_air_check.gd` | Three alternating jumps pass; same-wall spam blocked; extra air jump blocked; landing restores normal double jump |
+| `wall_jump_no_air_check.gd` | Three alternating jumps pass; same-wall spam blocked; extra air jump blocked; landing restores normal double jump, reachable top, one second wall slide, crouch and horizontal dash |
 | `ledge_check.gd` | `LEDGE CHECK FAILURES: 0` |
 | `vault_check.gd` | `VAULT CHECK FAILURES: 0` |
 | `hero_visual_check.gd` | `HERO VISUAL CHECK FAILURES: 0` |

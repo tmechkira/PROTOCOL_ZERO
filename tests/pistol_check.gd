@@ -31,7 +31,7 @@ func run_checks() -> void:
 	check(gun.equipped, "Q switches to pistol")
 	for i in range(8):
 		var expected := Vector2.from_angle(i * PI / 4.0)
-		check(gun.quantize_aim(expected.rotated(0.1) * 100).is_equal_approx(expected), "Aim sector " + str(i))
+		check(gun.aim_direction(expected.rotated(0.1) * 100).is_equal_approx(expected.rotated(0.1)), "Continuous aim " + str(i))
 	gun.aim = Vector2.RIGHT
 	check(gun.try_shoot() and gun.pistol.ammo == 11, "Shot consumes one round")
 	check(not gun.try_shoot(), "Fire rate blocks immediate second shot")

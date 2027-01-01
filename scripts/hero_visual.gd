@@ -24,15 +24,17 @@ func update_visual() -> void:
 	elif player.is_ledge_hanging:
 		state = &"ledge_grab"
 	elif player.is_low_profile:
-		state = &"slide"
+		state = &"slide" if player.is_sliding else &"idle"
 	elif player.is_wall_sliding:
 		state = &"wall_slide"
 	elif not player.is_on_floor():
 		state = &"jump" if player.velocity.y < 0.0 else &"fall"
 	elif absf(player.velocity.x) > 5.0:
 		state = &"run"
-	# Face the gun even before firing. Vertical aim keeps the last side.
-	if gun.can_fire():
+	var movement: float = player.move_axis()
+	if not is_zero_approx(movement) and not player.is_dead and not player.is_ledge_hanging and not player.is_ledge_climbing:
+		flip_h = movement < 0.0
+	elif gun.can_fire() and absf(player.velocity.x) < 5.0:
 		if not is_zero_approx(gun.aim.x):
 			flip_h = gun.aim.x < 0.0
 	else:

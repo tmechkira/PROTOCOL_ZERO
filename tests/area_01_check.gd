@@ -69,9 +69,9 @@ func climb() -> void:
 		await ticks(1)
 	check(p.is_ledge_hanging, "Catch ledge")
 	climbed = false
-	Input.action_press("dash_up")
+	Input.action_press("climb")
 	await ticks(3)
-	Input.action_release("dash_up")
+	Input.action_release("climb")
 	await ticks(36)
 	check(climbed and not p.is_ledge_climbing, "Climb onto roof")
 

@@ -54,7 +54,7 @@ func run_checks() -> void:
 	var hang: Vector2 = p.position
 	await frames(30)
 	check(p.position.is_equal_approx(hang), "Hang holds without input")
-	await press("dash_up")
+	await press("climb")
 	await frames(50)
 	check(not p.is_ledge_hanging and not p.is_ledge_climbing and p.is_on_floor() and p.position.x > 300 and p.position.y < 421, "Up climbs onto platform")
 	await place(Vector2(437, 468))
@@ -97,7 +97,7 @@ func run_checks() -> void:
 		await walk_off(action)
 		await frames(14)
 		check(p.is_ledge_hanging and p.ledge_side == (1 if action == "move_left" else -1), "Catch straight edge from above: " + action)
-		await press("dash_up")
+		await press("climb")
 		await frames(32)
 		check(p.is_on_floor() and p.position.y < 421, "Climb back after walk-off")
 	await walk_off("move_right")

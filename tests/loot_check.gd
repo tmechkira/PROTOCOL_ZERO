@@ -9,6 +9,15 @@ func ticks(count: int) -> void:
 	for i in count:
 		await physics_frame
 
+func click_at(point: Vector2) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.position = point
+	for down in [true, false]:
+		event.pressed = down
+		root.push_input(event, true)
+		await ticks(2)
+
 func press_g() -> void:
 	var key := InputEventKey.new()
 	key.physical_keycode = KEY_G
@@ -47,7 +56,14 @@ func run() -> void:
 	p.position = station.position + Vector2.UP * 28
 	await press_g()
 	check(station.nearby and u.resources == Vector2i.ZERO and u.levels[0] == 0, "No free upgrades")
+	check(station.menu.visible and paused, "G opens station and pauses play")
 	await preview("loot_empty")
+	await click_at(station.menu.row(2).get_center())
+	check(station.menu.selected == 2 and gun.weapon == 0, "Browse rifle without equipping")
+	await click_at(station.menu.BUY.get_center())
+	check(u.levels[2] == 0, "Empty stock blocks click purchase")
+	await click_at(station.menu.CLOSE.get_center())
+	check(not paused and not station.menu.visible, "Close station resumes play")
 	for weapon in [gun.Weapon.SWORD, gun.Weapon.PISTOL, gun.Weapon.RIFLE]:
 		bot = level.get_node("GroundRobot")
 		p.position = bot.position - Vector2(90, 4)
@@ -77,12 +93,15 @@ func run() -> void:
 		await ticks(2)
 		check(u.levels[weapon] == 0, "No upgrade through wheel")
 		await press_g()
-		check(u.levels[weapon] == 1 and u.resources == Vector2i(4, 2), "One G press buys exactly one tier")
+		check(paused and station.menu.selected == weapon and u.resources == Vector2i(6,3), "Opening selects equipped weapon without spending")
+		await click_at(station.menu.BUY.get_center())
+		check(u.levels[weapon] == 1 and u.resources == Vector2i(4, 2), "One click buys exactly one tier")
 		if weapon == gun.Weapon.SWORD:
 			await preview("loot_station")
 		await press_g()
 		await press_g()
 		check(u.levels[weapon] == 3 and u.resources == Vector2i.ZERO, "All three tiers bought for " + gun.Weapon.keys()[weapon])
+		station.menu.close()
 		p.position.y = level.respawn_y + 100
 		await ticks(4)
 		check(u.levels[weapon] == 3 and level.has_node("GroundRobot"), "Upgrade survives respawn")
@@ -93,6 +112,8 @@ func run() -> void:
 	for weapon in [gun.Weapon.SWORD, gun.Weapon.PISTOL, gun.Weapon.RIFLE]:
 		gun.equip_weapon(weapon)
 		await press_g()
+		await press_g()
+		station.menu.close()
 		check(u.levels[weapon] == 3 and u.resources == Vector2i(8, 4), "No cost beyond cap")
 	bot = level.get_node("GroundRobot")
 	p.position = bot.position - Vector2(50, 4)

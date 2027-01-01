@@ -47,15 +47,18 @@ other projects. The user's latest instructions override older project notes.
   restore double jump. Normal air jumps return on landing; alternating wall jumps
   remain possible. Wall jumps and ledge grabs still restore dash charges.
 - Slam below `min_height` causes **zero damage and zero impact effects**.
-- Gun aiming is mouse-based, quantized to eight directions. Q cycles sword/pistol/rifle,
+- Gun aiming is continuous toward the cursor. Q cycles sword/pistol/rifle,
   left mouse fires, T reloads. F is sword attack; down + F in air is Super Down.
   R is already a health-test reset key.
 
 ## Current stopping point
 
 Pistol and rifle accepted. Hold Tab and move to equip instantly. Release to close.
-Step 20, Step 21 and basic loot/upgrades tested by the user. G upgrades the equipped
-weapon near the station. Area 01 awaits testing in scenes/area_01.tscn.
+Step 20, Step 21 and basic loot/upgrades tested by the user. G opens the station.
+Select with mouse, G or Upgrade buys, Esc closes. Awaiting Area 01 retest.
+Horizontal dash only. C slides, Down/S crouches on ground. One-second wall slide.
+Wall jumps lock travel until contact or landing. Hold toward a reachable top to jump over it.
+Movement takes priority over mouse facing. Physical A/D is Q/D on AZERTY.
 The final arena is intentionally empty. No boss has been added.
 Resources, upgrades and checkpoints last for the current run.
 Fire/electric swords and the pilotable robot/robot HUD are also NOT implemented.

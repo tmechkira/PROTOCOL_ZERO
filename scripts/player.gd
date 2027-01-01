@@ -43,6 +43,7 @@ var protection_remaining := 0.0
 
 @export_group("Wall Movement")
 @export_range(1.0, 700.0) var wall_slide_speed: float = 80.0
+@export_range(0.0, 3.0, 0.05) var wall_slide_duration := 1.0
 @export_range(1.0, 1000.0) var wall_jump_force_x: float = 360.0
 @export_range(1.0, 1500.0) var wall_jump_force_y: float = 560.0
 @export_range(0.0, 0.5) var wall_jump_input_lock: float = 0.15
@@ -69,7 +70,6 @@ var protection_remaining := 0.0
 ## Seconds to remember a press while awaiting cooldown, landing, or control.
 @export_range(0.0, 0.5) var dash_buffer_time: float = 0.1
 @export_range(1, 5) var dash_count: int = 2
-@export_range(1.0, 1000.0, 1.0, "or_greater") var up_dash_distance: float = 180.0
 @export var dash_effect_color: Color = Color(0.1, 0.65, 1.0, 0.75)
 @export_range(0.01, 0.2) var dash_afterimage_interval: float = 0.025
 @export_range(0.05, 1.0) var dash_afterimage_lifetime: float = 0.22
@@ -122,6 +122,9 @@ var jump_cut_applied: bool = false
 var apex_assist_active: bool = false
 var is_wall_sliding: bool = false
 var wall_contact_side: int = 0
+var wall_flight := 0
+var mouse_active := false
+var wall_slide_elapsed := 0.0
 var wall_jump_lock_remaining: float = 0.0
 var last_wall_jump_side: int = 0
 var last_wall_jump_id: int = 0
@@ -230,7 +233,20 @@ func respawn() -> void:
 	respawned.emit()
 
 
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		mouse_active = true
+
+
+func move_axis() -> float:
+	if wall_flight != 0:
+		return float(wall_flight)
+	return Input.get_axis("move_left", "move_right")
+
+
 func _physics_process(delta: float) -> void:
+	if is_on_floor() or (is_on_wall() and get_wall_normal().x * wall_flight < 0.0):
+		wall_flight = 0
 	if is_dead:
 		death_remaining -= delta
 		if death_remaining <= 0.0:
@@ -254,7 +270,7 @@ func _physics_process(delta: float) -> void:
 		return
 	slam_cooldown_remaining = maxf(slam_cooldown_remaining - delta, 0.0)
 	slide_cooldown_remaining = maxf(slide_cooldown_remaining - delta, 0.0)
-	if is_low_profile and not is_sliding:
+	if is_low_profile and not is_sliding and not (is_on_floor() and Input.is_action_pressed("crouch")):
 		try_stand_up()
 	wall_jump_lock_remaining = maxf(wall_jump_lock_remaining - delta, 0.0)
 	dash_cooldown_remaining = maxf(dash_cooldown_remaining - delta, 0.0)
@@ -266,10 +282,14 @@ func _physics_process(delta: float) -> void:
 		buffered_dash_direction = get_requested_dash_direction()
 		if is_dashing and dashes_used < dash_count:
 			dash_chain_queued = true
-	var direction := Input.get_axis("move_left", "move_right")
+	var direction := move_axis()
 	if not is_dashing and not is_super_dashing and wall_jump_lock_remaining <= 0.0 and not is_zero_approx(direction):
 		facing_direction = signf(direction)
 	var grounded := is_on_floor() and velocity.y >= 0.0
+	if grounded and mouse_active and absf(velocity.x) < 5.0 and is_zero_approx(direction) and not is_dashing and not is_super_dashing and not $GunCombat.wheel.visible and not $SwordCombat.attacking:
+		var dx := get_global_mouse_position().x - global_position.x
+		if absf(dx) > 1.0:
+			facing_direction = signf(dx)
 	var slam_pressed := Input.is_action_just_pressed("super_down") or (Input.is_action_just_pressed("attack") and Input.is_action_pressed("combat_down") and not grounded)
 	if slam_pressed and not $GunCombat.wheel.visible:
 		try_start_slam(grounded)
@@ -292,6 +312,8 @@ func _physics_process(delta: float) -> void:
 	if is_dashing:
 		process_dash(delta, grounded)
 		return
+	if grounded and Input.is_action_pressed("crouch") and not is_low_profile:
+		set_low_profile(true)
 	if Input.is_action_just_pressed("slide"):
 		try_start_slide(grounded, direction)
 	if is_sliding:
@@ -320,6 +342,10 @@ func _physics_process(delta: float) -> void:
 			pull *= apex_gravity_multiplier
 		velocity.y = minf(velocity.y + pull * delta, max_fall_speed)
 
+	if is_wall_sliding:
+		wall_slide_elapsed += delta
+	if grounded or wall_contact_side == 0:
+		wall_slide_elapsed = 0.0
 	apply_wall_slide(grounded)
 	if pressed or jump_buffer_remaining > 0.0:
 		if not grounded and wall_contact_side != 0 and wall_jump_lock_remaining <= 0.0:
@@ -349,7 +375,7 @@ func _physics_process(delta: float) -> void:
 		walk_off_feet = global_position + Vector2.DOWN * standing_shape.size.y * 0.5
 	if is_sliding and (is_on_wall() or not is_on_floor()):
 		end_slide()
-	if is_low_profile and not is_sliding:
+	if is_low_profile and not is_sliding and not (is_on_floor() and Input.is_action_pressed("crouch")):
 		try_stand_up()
 	apply_wall_slide(is_on_floor())
 
@@ -519,6 +545,7 @@ func try_grab_ledge(grounded: bool, from_top := 0) -> bool:
 		var corner := Vector2(hang.x, stand.y)
 		if not ledge_space_clear(hang) or not ledge_space_clear(stand) or not ledge_path_clear(global_position, hang) or not ledge_path_clear(hang, corner) or not ledge_path_clear(corner, stand):
 			continue
+		wall_flight = 0
 		ledge_support = ledge_top.get_collider() as Node2D
 		walk_off_side = 0
 		ledge_side = side
@@ -574,13 +601,14 @@ func process_ledge(delta: float) -> void:
 		release_ledge()
 		velocity = Vector2(-ledge_side * wall_jump_force_x, -wall_jump_force_y)
 		facing_direction = -ledge_side
+		wall_flight = -ledge_side
 		wall_jump_lock_remaining = wall_jump_input_lock
 		last_wall_jump_side = ledge_side
 		last_wall_jump_id = ledge_support.get_instance_id()
 		jump_cut_applied = true
-	elif Input.is_action_just_pressed("slide") or Input.is_action_just_pressed("super_down"):
+	elif Input.is_action_just_pressed("slide") or Input.is_action_just_pressed("crouch"):
 		release_ledge()
-	elif Input.is_action_just_pressed("dash_up") or Input.is_action_just_pressed("jump"):
+	elif Input.is_action_just_pressed("climb") or Input.is_action_just_pressed("jump"):
 		if ledge_space_clear(ledge_stand_position) and ledge_path_clear(global_position, ledge_corner_position) and ledge_path_clear(ledge_corner_position, ledge_stand_position):
 			is_ledge_hanging = false
 			is_ledge_climbing = true
@@ -711,9 +739,7 @@ func apply_horizontal_movement(direction: float, grounded: bool, delta: float) -
 
 
 func get_requested_dash_direction() -> Vector2:
-	if Input.is_action_pressed("dash_up"):
-		return Vector2.UP
-	var horizontal := Input.get_axis("move_left", "move_right")
+	var horizontal := move_axis()
 	if not is_zero_approx(horizontal):
 		return Vector2(signf(horizontal), 0.0)
 	return Vector2(facing_direction, 0.0)
@@ -738,7 +764,7 @@ func try_dash(_grounded: bool) -> void:
 	if not is_zero_approx(dash_direction.x):
 		facing_direction = dash_direction.x
 	dashes_used += 1
-	dash_distance_remaining = up_dash_distance if dash_direction == Vector2.UP else dash_speed * dash_duration
+	dash_distance_remaining = dash_speed * dash_duration
 	dash_remaining = dash_distance_remaining / dash_speed
 	coyote_remaining = 0.0
 	dash_has_effect = dashes_used == 2
@@ -754,7 +780,7 @@ func process_dash(delta: float, grounded: bool) -> void:
 	var step_distance := minf(dash_speed * delta, dash_distance_remaining)
 	velocity = dash_direction * step_distance / delta
 	move_and_slide()
-	if grounded and dash_direction.y == 0.0:
+	if grounded:
 		apply_floor_snap()
 	var travelled := maxf((global_position - start).dot(dash_direction), 0.0)
 	dash_distance_remaining = maxf(dash_distance_remaining - travelled, 0.0)
@@ -775,7 +801,7 @@ func process_dash(delta: float, grounded: bool) -> void:
 			spawn_dash_afterimage()
 			afterimage_remaining = dash_afterimage_interval
 	dash_remaining = maxf(dash_remaining - delta, 0.0)
-	var blocked := (dash_direction.x != 0.0 and is_on_wall()) or (dash_direction.y < 0.0 and is_on_ceiling())
+	var blocked := is_on_wall()
 	if dash_distance_remaining <= 0.01 or blocked or travelled < 0.001:
 		is_dashing = false
 		dash_remaining = 0.0
@@ -950,13 +976,30 @@ func apply_wall_slide(grounded: bool) -> void:
 		wall_contact_side = 1
 	# Wall contact consumes air jumps until an actual landing.
 	if wall_contact_side != 0:
+		if wall_contact_side == wall_flight:
+			wall_flight = 0
 		jumps_used = max_air_jumps + 1
 		coyote_remaining = 0.0
 	# Contact is independent of input; upward movement is still allowed.
-	if wall_contact_side == 0 or velocity.y <= 0.0:
+	if wall_contact_side == 0 or velocity.y <= 0.0 or wall_slide_elapsed + 0.00001 >= wall_slide_duration:
 		return
 	velocity.y = minf(velocity.y, wall_slide_speed)
 	is_wall_sliding = true
+
+
+# When pushing into a reachable lip, rise beside it and let normal motion
+# carry the player across as soon as their feet clear the solid wall.
+func can_jump_over_wall(ray: RayCast2D, side: int) -> bool:
+	if Input.get_axis("move_left", "move_right") * side <= 0.0:
+		return false
+	var rise := wall_jump_force_y * wall_jump_force_y / (2.0 * gravity)
+	var edge := ray.get_collision_point() + Vector2.RIGHT * side * 2.0
+	var start := Vector2(edge.x, global_position.y + standing_shape.size.y * 0.5 - rise)
+	if start.y >= edge.y:
+		return false
+	var query := PhysicsRayQueryParameters2D.create(start, edge, collision_mask, [get_rid()])
+	var hit := get_world_2d().direct_space_state.intersect_ray(query)
+	return not hit.is_empty() and hit.collider == ray.get_collider() and hit.normal.y < -0.99 and not unsafe_ledge(hit.collider, hit.position, side)
 
 
 func try_wall_jump() -> void:
@@ -974,13 +1017,15 @@ func try_wall_jump() -> void:
 	last_wall_jump_side = side
 	last_wall_jump_id = wall_id
 	cancel_super_charge()
-	facing_direction = -side
+	var over := can_jump_over_wall(ray, side)
+	wall_flight = 0 if over else -side
+	facing_direction = side if over else -side
 	dashes_used = 0
 	dash_cooldown_remaining = 0.0
 	dash_buffer_remaining = 0.0
 	dash_chain_queued = false
-	velocity = Vector2(-side * wall_jump_force_x, -wall_jump_force_y)
-	wall_jump_lock_remaining = wall_jump_input_lock
+	velocity = Vector2(0.0 if over else -side * wall_jump_force_x, -wall_jump_force_y)
+	wall_jump_lock_remaining = 0.0 if over else wall_jump_input_lock
 	apex_assist_active = false
 	coyote_remaining = 0.0
 	jumps_used = max_air_jumps + 1
@@ -1018,6 +1063,8 @@ func cut_jump_if_released() -> void:
 
 
 func reset_jump_state() -> void:
+	wall_flight = 0
+	wall_slide_elapsed = 0.0
 	$GunCombat.reset_gun()
 	$SwordCombat.reset_combat()
 	is_vaulting = false

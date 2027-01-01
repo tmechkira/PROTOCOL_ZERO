@@ -25,7 +25,7 @@ func run_checks() -> void:
 	visual.set_process(false)
 	var original_shape: Vector2 = p.body_shape.shape.size
 	var original_position: Vector2 = p.position
-	var flags := {"is_super_dashing": "super_dash", "is_slamming": "super_down", "is_dashing": "dash", "is_vaulting": "vault", "is_ledge_climbing": "climb", "is_ledge_hanging": "ledge_grab", "is_low_profile": "slide", "is_wall_sliding": "wall_slide"}
+	var flags := {"is_super_dashing": "super_dash", "is_slamming": "super_down", "is_dashing": "dash", "is_vaulting": "vault", "is_ledge_climbing": "climb", "is_ledge_hanging": "ledge_grab", "is_wall_sliding": "wall_slide"}
 	for flag in flags:
 		p.set(flag, true)
 		visual.update_visual()
@@ -50,11 +50,15 @@ func run_checks() -> void:
 	visual.update_visual()
 	check(visual.flip_h and p.velocity == Vector2.ZERO and p.facing_direction == 1, "Idle rifle faces left without firing or moving")
 	p.velocity = Vector2(280, 0)
+	Input.action_press("move_right")
 	Input.action_press("shoot")
 	gun.aim = Vector2(-1, -1).normalized()
 	visual.update_visual()
-	check(visual.flip_h and p.velocity.x == 280, "Held rifle fire faces left while running right")
-	gun.aim = gun.quantize_aim(Vector2.DOWN * 100)
+	check(not visual.flip_h and p.velocity.x == 280, "Movement wins over rifle aim")
+	Input.action_release("move_right")
+	p.velocity = Vector2.ZERO
+	visual.update_visual()
+	gun.aim = gun.aim_direction(Vector2.DOWN * 100)
 	visual.update_visual()
 	check(visual.flip_h, "Vertical fire keeps the previous side")
 	Input.action_release("shoot")
@@ -62,6 +66,7 @@ func run_checks() -> void:
 	visual.update_visual()
 	check(visual.flip_h, "Aim controls facing after releasing fire")
 	gun.weapon = gun.Weapon.SWORD
+	p.velocity.x = 280
 	visual.update_visual()
 	check(not visual.flip_h, "Sword restores movement facing")
 	check(visual.animation == "run", "Run animation")

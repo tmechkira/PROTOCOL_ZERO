@@ -20,8 +20,8 @@ cartoon figure with dark hair/clothing, not that final design.
 - Acceleration/deceleration on ground and in air; variable-height jump, one air
   jump, 0.1 s coyote time and jump buffer, apex assistance, stronger falling
   gravity, maximum fall speed.
-- Two normal dashes per landing, left/right/up aiming, queued second dash,
-  exact up-dash distance, second-dash sprite afterimages and GPU burst.
+- Two normal dashes per landing, horizontal only, queued second dash,
+  second-dash sprite afterimages and GPU burst.
 - Super dash: hold E until fully charged, release; early release does nothing.
   Exported distance/speed/damage/cooldown; swept once-per-dash hit detection.
 - Slide: short collider, deceleration, jump out when clear, prevents standing
@@ -29,7 +29,8 @@ cartoon figure with dark hair/clothing, not that final design.
 - Super Down: damage/effect strength scales with actual slam height. Below
   `min_height`, no damage, shockwave, dust or shake. S remains the original shortcut;
   down + F in air also invokes it. Camera shake respects level bounds.
-- Automatic wall slide; wall jump away; brief input lock; no same-wall spam;
+- One-second wall slide. A jump into a reachable lip rises along the wall.
+  A jump away locks direction until the other wall, ledge or floor. No same-wall spam,
   alternating walls remain climbable. **Air jump is consumed at wall contact**.
 - Falling ledge grab with RayCast2D and body/path clearance. Catch Walk Off
   catches a straight corner behind the player after the late jump window.
@@ -47,7 +48,7 @@ cartoon figure with dark hair/clothing, not that final design.
 - Normal sword: F, three ground hits (15/20/30), one air slash (18), combo buffer,
   active swing window, once per target per swing, wall occlusion, target knockback,
   white flash, floating numbers and local hit stop.
-- Pistol: Q cycles sword/pistol/rifle; mouse aim snaps to eight directions; left mouse
+- Pistol: Q cycles sword/pistol/rifle; continuous cursor aim; left mouse
   shoots/holds to repeat. 12 damage, 12-round magazine, 4 shots/s, 1.1 s reload on T.
   Swept ray bullets stop on walls/enemies; code-drawn muzzle flash, visual recoil,
   impact sparks; ammo display below hearts. Unlimited reserve ammo for now.
@@ -89,7 +90,7 @@ cartoon figure with dark hair/clothing, not that final design.
 
 - GroundRobot drops one bundle of metal and electronic components on depletion.
   Walk over it to collect. HumanHUD shows both totals. Use G near UpgradeStation
-  with the wheel closed. Each weapon has three purchases starting at level zero.
+  to pause and open the fusion menu. Click a weapon and use G or Upgrade. Esc closes. Each weapon has three purchases starting at level zero.
   Player/WeaponUpgrades keeps costs, bonuses, levels and resources during this run.
   Respawn preserves purchases and refills the upgraded magazine. See [loot.md](loot.md).
 
@@ -122,19 +123,20 @@ The previous training ranges still use passive targets.
 |---|---|
 | Move | A/D or left/right arrows |
 | Jump | Space |
-| Dash | Shift; up/W for up dash, otherwise held left/right or facing |
+| Dash | Shift, horizontal only |
 | Super dash | Hold E, release after full charge |
-| Slide | Down or C |
+| Slide | C while running |
+| Crouch | Hold Down or S on floor, move to crawl |
 | Super Down | S in air, or down/S + F in air |
 | Ledge climb | Up/W or Space |
 | Ledge drop | Down/C/S |
 | Ledge jump away | Opposite direction + Space |
 | Sword | F when sword equipped |
 | Sword / pistol / rifle | Q cycles, or hold Tab and move to a sector |
-| Aim guns | Mouse position, eight quantized sectors |
+| Aim guns | Continuous cursor aim. Movement wins for body facing, idle follows cursor |
 | Shoot | Left mouse button |
 | Reload | T |
-| Upgrade equipped weapon | G at the station |
+| Fusion station | G opens, click weapon, G confirms, Esc closes |
 | Health test | H damage 15, J heal 15, R full health |
 
 Health test inputs are raw key handling in `test_level.gd`, not Input Map actions.

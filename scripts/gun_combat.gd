@@ -93,14 +93,15 @@ func can_fire() -> bool:
 	return equipped and not player.is_dead and not wheel.visible and not player.is_super_dashing and not player.is_slamming and not player.is_ledge_hanging and not player.is_ledge_climbing and not player.is_vaulting
 
 func get_aim_direction() -> Vector2:
-	return quantize_aim(get_global_mouse_position() - global_position - (RIFLE_OFFSET if is_rifle else Vector2.ZERO))
+	return aim_direction(get_global_mouse_position() - global_position - (RIFLE_OFFSET if is_rifle else Vector2.ZERO))
 
-func quantize_aim(offset: Vector2) -> Vector2:
-	if offset.length_squared() < 16.0:
+func aim_direction(offset: Vector2) -> Vector2:
+	if offset.is_zero_approx():
 		return Vector2(player.facing_direction, 0.0)
-	return Vector2.from_angle(roundf(offset.angle() / (PI / 4.0)) * (PI / 4.0))
+	return offset.normalized()
 
 func _physics_process(delta: float) -> void:
+	position.y = player.body_shape.position.y if player.is_low_profile else 0.0
 	pistol.tick(delta)
 	rifle.tick(delta)
 	flash_remaining = maxf(0.0, flash_remaining - delta)
@@ -142,7 +143,7 @@ func try_shoot() -> bool:
 	bullet.tint = rifle_effect_color if is_rifle else effect_color
 	bullet.shooter_rid = player.get_rid()
 	player.get_parent().add_child(bullet)
-	bullet.global_position = player.global_position
+	bullet.global_position = global_position
 	# Trace from the body to the muzzle too, so a nearby wall cannot be bypassed.
 	if is_rifle:
 		var flight: Vector2 = bullet.direction

@@ -10,8 +10,8 @@ position = Vector2(916, 544)
 
 [node name="Instructions" parent="." index="6"]
 text = "SALVAGE     /     Defeat the robot and walk over the parts.
-Choose a weapon with Q or Tab. Press G at the workbench.
-Each weapon has three upgrades."
+Press G at the workbench. Select a weapon with the mouse.
+G upgrades one level. Esc closes the station."
 
 [node name="UpgradeStation" parent="." node_paths=PackedStringArray("player") instance=ExtResource("2")]
 position = Vector2(620, 568)

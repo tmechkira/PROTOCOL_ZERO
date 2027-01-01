@@ -42,11 +42,6 @@ dash={
 "events": [Object(InputEventKey,"physical_keycode":4194325)]
 }
 
-dash_up={
-"deadzone": 0.2,
-"events": [Object(InputEventKey,"physical_keycode":4194320), Object(InputEventKey,"physical_keycode":87)]
-}
-
 super_dash={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":69)]
@@ -54,7 +49,12 @@ super_dash={
 
 slide={
 "deadzone": 0.2,
-"events": [Object(InputEventKey,"physical_keycode":4194322), Object(InputEventKey,"physical_keycode":67)]
+"events": [Object(InputEventKey,"physical_keycode":67)]
+}
+
+crouch={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":4194322), Object(InputEventKey,"physical_keycode":83)]
 }
 
 super_down={
@@ -64,7 +64,7 @@ super_down={
 
 climb={
 "deadzone": 0.2,
-"events": [Object(InputEventKey,"physical_keycode":87)]
+"events": [Object(InputEventKey,"physical_keycode":87), Object(InputEventKey,"physical_keycode":4194320)]
 }
 
 

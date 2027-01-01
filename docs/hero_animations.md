@@ -49,7 +49,7 @@
 ## التجربة
 
 - F5 للساحة الأساسية: الوقوف، الجري في الجهتين، القفز والسقوط.
-- Shift للـDash، E للشحن ثم الإفلات لـSuper Dash، ↓ أو C للـSlide، وS في الهواء لـSuper Down.
+- Shift للـDash، E للشحن ثم الإفلات لـSuper Dash، C للـSlide، و↓ أو S للانحناء فوق الأرض، وS في الهواء لـSuper Down.
 - افتح `wall_jump_test.tscn` ثم F6 لاختبار Wall Slide.
 - افتح `ledge_test.tscn` ثم F6 لاختبار التعلّق والتسلّق.
 - افتح `vault_test.tscn` ثم F6 لاختبار Vault.
