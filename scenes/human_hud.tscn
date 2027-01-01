@@ -29,7 +29,7 @@ layout_mode = 0
 offset_left = 24.0
 offset_top = 16.0
 offset_right = 288.0
-offset_bottom = 92.0
+offset_bottom = 118.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("PanelStyle")
 
@@ -62,12 +62,19 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 4
 
+[node name="Ammo" type="Label" parent="Root/Panel/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.7, 0.8, 0.87, 1)
+text = "SWORD | Q: pistol"
+
 [node name="TestHint" type="Label" parent="Root"]
 visible = false
 offset_left = 24.0
-offset_top = 96.0
+offset_top = 122.0
 offset_right = 390.0
-offset_bottom = 116.0
+offset_bottom = 142.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.6, 0.65, 0.73, 1)
 theme_override_font_sizes/font_size = 12

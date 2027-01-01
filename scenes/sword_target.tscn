@@ -7,7 +7,7 @@
 [sub_resource type="RectangleShape2D" id="Shape"]
 size = Vector2(32, 56)
 
-[node name="SwordTarget" type="CharacterBody2D" groups=["sword_vulnerable", "super_dash_vulnerable", "super_down_vulnerable"]]
+[node name="SwordTarget" type="CharacterBody2D" groups=["gun_vulnerable", "sword_vulnerable", "super_dash_vulnerable", "super_down_vulnerable"]]
 collision_layer = 2
 collision_mask = 1
 script = ExtResource("1")

@@ -180,6 +180,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	$GunCombat.update_weapon_selection()
 	if $SwordCombat.consume_hit_stop(delta):
 		return
 	if is_vaulting:
@@ -915,6 +916,7 @@ func cut_jump_if_released() -> void:
 
 
 func reset_jump_state() -> void:
+	$GunCombat.reset_gun()
 	$SwordCombat.reset_combat()
 	is_vaulting = false
 	vault_points.clear()

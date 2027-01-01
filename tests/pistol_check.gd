@@ -1,0 +1,82 @@
+extends SceneTree
+
+var failures := 0
+
+func _initialize() -> void:
+	call_deferred("run_checks")
+
+func frames(count: int) -> void:
+	for i in range(count):
+		await physics_frame
+		await process_frame
+
+func check(ok: bool, label: String) -> void:
+	if ok:
+		print("PASS ", label)
+	else:
+		failures += 1
+		push_error(label)
+
+func run_checks() -> void:
+	var level = load("res://scenes/pistol_test.tscn").instantiate()
+	root.add_child(level)
+	var p = level.get_node("Player")
+	var gun = p.get_node("GunCombat")
+	var target = level.get_node("VulnerableDummy")
+	await frames(4)
+	check(not gun.equipped and not gun.try_shoot(), "Sword selected: gun cannot shoot")
+	Input.action_press("switch_weapon")
+	await frames(1)
+	Input.action_release("switch_weapon")
+	check(gun.equipped, "Q switches to pistol")
+	for i in range(8):
+		var expected := Vector2.from_angle(i * PI / 4.0)
+		check(gun.quantize_aim(expected.rotated(0.1) * 100).is_equal_approx(expected), "Aim sector " + str(i))
+	gun.aim = Vector2.RIGHT
+	check(gun.try_shoot() and gun.ammo == 11, "Shot consumes one round")
+	check(not gun.try_shoot(), "Fire rate blocks immediate second shot")
+	await frames(12)
+	check(target.hits_received == 1 and target.total_damage == gun.damage, "Bullet hits target once using existing damage system")
+	gun.ammo = 0
+	gun.cooldown = 0
+	check(not gun.try_shoot(), "Empty magazine cannot shoot")
+	gun.start_reload()
+	check(not gun.try_shoot() and gun.reload_remaining > 0, "Reload blocks shooting")
+	await frames(70)
+	check(gun.ammo == gun.magazine_size and gun.reload_remaining == 0, "Reload fills magazine after duration")
+	for flag in ["is_super_dashing", "is_slamming", "is_ledge_hanging"]:
+		p.set(flag, true)
+		var old_ammo: int = gun.ammo
+		check(not gun.try_shoot() and gun.ammo == old_ammo, "No shooting during " + flag)
+		p.set(flag, false)
+	# Ray sweep must catch walls even in the first muzzle segment.
+	var wall := StaticBody2D.new()
+	var collision := CollisionShape2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(6, 150)
+	collision.shape = shape
+	wall.add_child(collision)
+	level.add_child(wall)
+	wall.position = Vector2(185, 520)
+	await frames(2)
+	var hits: int = target.hits_received
+	gun.aim = Vector2.RIGHT
+	gun.cooldown = 0
+	gun.try_shoot()
+	await frames(15)
+	check(target.hits_received == hits, "Muzzle-adjacent wall blocks bullet and target damage")
+	wall.queue_free()
+	await frames(2)
+	# Shots while running and airborne do not modify player physics.
+	p.velocity = Vector2(100, -200)
+	gun.cooldown = 0
+	gun.aim = Vector2.UP
+	check(gun.try_shoot() and p.velocity == Vector2(100, -200), "Shooting preserves running/jump velocity; recoil is visual")
+	gun.start_reload()
+	Input.action_press("switch_weapon")
+	await frames(1)
+	Input.action_release("switch_weapon")
+	check(not gun.equipped and gun.reload_remaining == 0, "Switch back to sword cancels reload")
+	check(gun.ammo_label.text.begins_with("SWORD"), "HUD reflects selected weapon")
+	print("PISTOL CHECK FAILURES: ", failures)
+	quit(0 if failures == 0 else 1)

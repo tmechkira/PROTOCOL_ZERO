@@ -35,6 +35,9 @@ func incompatible() -> bool:
 	return player.is_slamming or player.is_dashing or player.is_super_dashing or player.is_super_charging or player.is_low_profile or player.is_vaulting or player.is_ledge_hanging or player.is_ledge_climbing
 
 func _physics_process(delta: float) -> void:
+	if player.get_node("GunCombat").equipped:
+		cancel()
+		return
 	if hit_stop_remaining > 0.0:
 		if Input.is_action_just_pressed("attack") and attacking and not air_swing and combo_index < 3 and player.is_on_floor():
 			queued = true
