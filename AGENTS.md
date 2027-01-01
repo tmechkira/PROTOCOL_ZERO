@@ -47,13 +47,13 @@ other projects. The user's latest instructions override older project notes.
   restore double jump. Normal air jumps return on landing; alternating wall jumps
   remain possible. Wall jumps and ledge grabs still restore dash charges.
 - Slam below `min_height` causes **zero damage and zero impact effects**.
-- Gun aiming is mouse-based, quantized to eight directions. Q changes sword/pistol,
+- Gun aiming is mouse-based, quantized to eight directions. Q cycles sword/pistol/rifle,
   left mouse fires, T reloads. F is sword attack; down + F in air is Super Down.
   R is already a health-test reset key.
 
 ## Current stopping point
 
-Pistol is implemented and awaiting the user's test. Rifle has NOT been added.
+Pistol was accepted. Rifle is implemented and awaiting the user's test.
 Fire/electric swords and the pilotable robot/robot HUD are also NOT implemented.
 Do not interpret old plans or the user's phrase "keep robot HUD" as proof that
 robot code exists. Confirm actual repository contents.

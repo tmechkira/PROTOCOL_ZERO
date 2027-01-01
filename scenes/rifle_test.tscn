@@ -1,0 +1,18 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/pistol_test.tscn" id="1_range"]
+
+[node name="RifleRange" instance=ExtResource("1_range")]
+
+[node name="VulnerableDummy" parent="." index="4"]
+position = Vector2(450, 540)
+
+[node name="ImmuneDummy" parent="." index="5"]
+position = Vector2(940, 540)
+
+[node name="Instructions" parent="." index="6"]
+position = Vector2(354, 34)
+text = "RIFLE RANGE     /     Press Q twice to equip the rifle
+Mouse: aim     |     Hold left click: automatic fire     |     T: reload
+Try short bursts at the far target. Release to recover accuracy.
+Q cycles sword > pistol > rifle     |     F: sword attack"

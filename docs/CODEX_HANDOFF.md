@@ -1,8 +1,7 @@
 # Codex handoff — Protocol Zero
 
-Snapshot: 2027-01-01. Latest gameplay commit at preparation: `ab18228`
-(pistol). This handoff is added in a later documentation commit; use `git log`
-and actual code as the current source of truth.
+Step 16 — Rifle implemented after the player accepted the pistol. Await rifle feedback.
+Use `git log` and actual code as the current source of truth.
 
 ## Vision and working agreement
 
@@ -44,18 +43,21 @@ cartoon figure with dark hair/clothing, not that final design.
 - Normal sword: F, three ground hits (15/20/30), one air slash (18), combo buffer,
   active swing window, once per target per swing, wall occlusion, target knockback,
   white flash, floating numbers and local hit stop.
-- Pistol: Q switches sword/pistol; mouse aim snaps to eight directions; left mouse
+- Pistol: Q cycles sword/pistol/rifle; mouse aim snaps to eight directions; left mouse
   shoots/holds to repeat. 12 damage, 12-round magazine, 4 shots/s, 1.1 s reload on T.
   Swept ray bullets stop on walls/enemies; code-drawn muzzle flash, visual recoil,
   impact sparks; ammo display below hearts. Unlimited reserve ammo for now.
   No shooting during super dash, slam, hanging, climb or vault. Running/jumping
   remain available. Switching weapons cancels a reload without refilling ammo.
 
+- Rifle: 7 damage, 30 rounds, 10 shots/s, T reloads in 1.8 s. Shares the pistol
+  bullet, aim, hold-to-fire, HUD and movement restrictions. Independent magazines
+  and cooldowns. Switching cancels reload. Spread grows with fire and recovers on
+  release. Tune Player/GunCombat → Rifle. See [rifle.md](rifle.md).
+
 ## Not implemented / next work
 
-The user asked for pistol first, then rifle **after testing**. No pistol test result
-has been supplied yet. Next likely feature is a faster, weaker rifle with its own
-exports and gun selection, but wait for the user's feedback/instruction.
+Wait for feedback on `scenes/rifle_test.tscn` before any next feature.
 
 Earlier requests were interrupted by later tasks:
 
@@ -84,8 +86,8 @@ Current combat targets are passive training targets, not enemy AI.
 | Ledge drop | Down/C/S |
 | Ledge jump away | Opposite direction + Space |
 | Sword | F when sword equipped |
-| Sword / pistol | Q |
-| Aim pistol | Mouse position, eight quantized sectors |
+| Sword / pistol / rifle | Q |
+| Aim guns | Mouse position, eight quantized sectors |
 | Shoot | Left mouse button |
 | Reload | T |
 | Health test | H damage 15, J heal 15, R full health |
@@ -120,7 +122,7 @@ optionally call `receive_knockback`. Filters: `sword_vulnerable`, `gun_vulnerabl
 damage targets use layer 2. Do not merge group semantics accidentally.
 
 Hit stop is local to player/sword and the struck target, not global time scaling.
-The sword cancels for incompatible movement states or when pistol is equipped.
+The sword cancels for incompatible movement states or when either gun is equipped.
 Gun recoil changes drawing only, never player velocity.
 
 ## Assets and portability
@@ -147,7 +149,7 @@ Gun recoil changes drawing only, never player velocity.
 - Human health zero and falling respawn do not yet implement a death/health-reset loop.
 - Training target labels may overlap floating numbers briefly; targets auto reset
   after zero health rather than being removed permanently.
-- Rifle, burn and stun exports do not yet exist: don't claim those variants work.
+- Burn and stun exports do not yet exist: don't claim those variants work.
 - Earlier movement docs/tests may mention air-jump recharge at walls. That rule
   was superseded; `tests/wall_jump_no_air_check.gd` is the current regression.
 - Historical tests in the first PC's `%TEMP%` are NOT portable or committed.
@@ -156,10 +158,5 @@ Gun recoil changes drawing only, never player velocity.
 ## Git state and transfer
 
 Remote: `https://github.com/tmechkira/PROTOCOL_ZERO.git`, branch `main`.
-Before this handoff, remote `main` and local HEAD both resolved to
-`ab18228d42bdc8546e1e39ca33f20800c7a743a1`, with a clean worktree. That was a
-point-in-time check, not a guarantee that future commits have been pushed.
-
-After the documentation commit, the user must push it (or explicitly request a
-push) for these Markdown files to appear on the other PC. Check `git ls-remote`
-against `git rev-parse HEAD` when asked whether GitHub is up to date.
+Check `git status -sb` and compare HEAD to the remote when asked about transfer.
+Local commits require an explicitly authorized push to reach another PC.

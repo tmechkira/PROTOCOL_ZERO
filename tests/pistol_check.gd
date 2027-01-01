@@ -33,21 +33,21 @@ func run_checks() -> void:
 		var expected := Vector2.from_angle(i * PI / 4.0)
 		check(gun.quantize_aim(expected.rotated(0.1) * 100).is_equal_approx(expected), "Aim sector " + str(i))
 	gun.aim = Vector2.RIGHT
-	check(gun.try_shoot() and gun.ammo == 11, "Shot consumes one round")
+	check(gun.try_shoot() and gun.pistol.ammo == 11, "Shot consumes one round")
 	check(not gun.try_shoot(), "Fire rate blocks immediate second shot")
 	await frames(12)
 	check(target.hits_received == 1 and target.total_damage == gun.damage, "Bullet hits target once using existing damage system")
-	gun.ammo = 0
-	gun.cooldown = 0
+	gun.pistol.ammo = 0
+	gun.pistol.cooldown = 0
 	check(not gun.try_shoot(), "Empty magazine cannot shoot")
 	gun.start_reload()
-	check(not gun.try_shoot() and gun.reload_remaining > 0, "Reload blocks shooting")
+	check(not gun.try_shoot() and gun.pistol.reload_remaining > 0, "Reload blocks shooting")
 	await frames(70)
-	check(gun.ammo == gun.magazine_size and gun.reload_remaining == 0, "Reload fills magazine after duration")
+	check(gun.pistol.ammo == gun.magazine_size and gun.pistol.reload_remaining == 0, "Reload fills magazine after duration")
 	for flag in ["is_super_dashing", "is_slamming", "is_ledge_hanging"]:
 		p.set(flag, true)
-		var old_ammo: int = gun.ammo
-		check(not gun.try_shoot() and gun.ammo == old_ammo, "No shooting during " + flag)
+		var old_ammo: int = gun.pistol.ammo
+		check(not gun.try_shoot() and gun.pistol.ammo == old_ammo, "No shooting during " + flag)
 		p.set(flag, false)
 	# Ray sweep must catch walls even in the first muzzle segment.
 	var wall := StaticBody2D.new()
@@ -61,7 +61,7 @@ func run_checks() -> void:
 	await frames(2)
 	var hits: int = target.hits_received
 	gun.aim = Vector2.RIGHT
-	gun.cooldown = 0
+	gun.pistol.cooldown = 0
 	gun.try_shoot()
 	await frames(15)
 	check(target.hits_received == hits, "Muzzle-adjacent wall blocks bullet and target damage")
@@ -69,14 +69,19 @@ func run_checks() -> void:
 	await frames(2)
 	# Shots while running and airborne do not modify player physics.
 	p.velocity = Vector2(100, -200)
-	gun.cooldown = 0
+	gun.pistol.cooldown = 0
 	gun.aim = Vector2.UP
 	check(gun.try_shoot() and p.velocity == Vector2(100, -200), "Shooting preserves running/jump velocity; recoil is visual")
 	gun.start_reload()
 	Input.action_press("switch_weapon")
 	await frames(1)
 	Input.action_release("switch_weapon")
-	check(not gun.equipped and gun.reload_remaining == 0, "Switch back to sword cancels reload")
+	check(gun.is_rifle and gun.pistol.reload_remaining == 0, "Switching to rifle cancels pistol reload")
+	await frames(1)
+	Input.action_press("switch_weapon")
+	await frames(1)
+	Input.action_release("switch_weapon")
+	check(not gun.equipped, "Rifle cycles to sword")
 	check(gun.ammo_label.text.begins_with("SWORD"), "HUD reflects selected weapon")
 	level.queue_free()
 	await frames(2)
@@ -123,16 +128,20 @@ func check_controls() -> void:
 		await physics_frame
 	check(gun.shots_fired == 1, "Held fire respects cooldown")
 	await physics_frame
-	check(gun.shots_fired == 2 and gun.ammo == 10 and not p.is_on_floor(), "Held fire repeats on time during jump")
+	check(gun.shots_fired == 2 and gun.pistol.ammo == 10 and not p.is_on_floor(), "Held fire repeats on time during jump")
 	hold_fire(false)
 	send_key(KEY_SPACE, false)
 	await frames(2)
 	send_key(KEY_T, true)
 	await frames(1)
 	send_key(KEY_T, false)
-	check(gun.reload_remaining > 0 and gun.ammo == 10, "Physical T starts reload")
+	check(gun.pistol.reload_remaining > 0 and gun.pistol.ammo == 10, "Physical T starts reload")
 	await frames(70)
-	check(gun.ammo == gun.magazine_size and gun.shots_fired == 2, "Reload completes and releasing fire stops shots")
+	check(gun.pistol.ammo == gun.magazine_size and gun.shots_fired == 2, "Reload completes and releasing fire stops shots")
+	send_key(KEY_Q, true)
+	await frames(1)
+	send_key(KEY_Q, false)
+	await frames(1)
 	send_key(KEY_Q, true)
 	await frames(1)
 	send_key(KEY_Q, false)
