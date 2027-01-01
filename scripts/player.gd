@@ -16,6 +16,9 @@ const DUST_SCENE = preload("res://scenes/dust.tscn")
 @export_range(1.0, 1000.0) var wall_jump_force_x: float = 360.0
 @export_range(1.0, 1500.0) var wall_jump_force_y: float = 560.0
 @export_range(0.0, 0.5) var wall_jump_input_lock: float = 0.15
+@export_range(1.0, 2000.0) var dash_speed: float = 700.0
+@export_range(0.01, 1.0) var dash_duration: float = 0.16
+@export_range(0.0, 3.0) var dash_cooldown: float = 0.45
 @export var dust_enabled: bool = true
 @export_range(1, 64) var dust_amount: int = 18
 @export var dust_lifetime: float = 0.45
@@ -28,6 +31,12 @@ var is_wall_sliding: bool = false
 var wall_jump_lock_remaining: float = 0.0
 var last_wall_jump_side: int = 0
 var last_wall_jump_id: int = 0
+var facing_direction: float = 1.0
+var dash_direction: float = 1.0
+var is_dashing: bool = false
+var air_dash_used: bool = false
+var dash_remaining: float = 0.0
+var dash_cooldown_remaining: float = 0.0
 
 @onready var wall_left: RayCast2D = $WallLeft
 @onready var wall_right: RayCast2D = $WallRight
@@ -35,9 +44,24 @@ var last_wall_jump_id: int = 0
 
 func _physics_process(delta: float) -> void:
 	wall_jump_lock_remaining = maxf(wall_jump_lock_remaining - delta, 0.0)
-	if wall_jump_lock_remaining <= 0.0:
-		velocity.x = Input.get_axis("move_left", "move_right") * run_speed
+	dash_cooldown_remaining = maxf(dash_cooldown_remaining - delta, 0.0)
+	var direction := Input.get_axis("move_left", "move_right")
+	if not is_dashing and wall_jump_lock_remaining <= 0.0 and not is_zero_approx(direction):
+		facing_direction = signf(direction)
 	var grounded := is_on_floor() and velocity.y >= 0.0
+	if grounded:
+		air_dash_used = false
+	jump_buffer_remaining = maxf(jump_buffer_remaining - delta, 0.0)
+	var pressed := Input.is_action_just_pressed("jump")
+	if pressed:
+		jump_buffer_remaining = jump_buffer_time
+	if Input.is_action_just_pressed("dash"):
+		try_dash(grounded)
+	if is_dashing:
+		process_dash(delta, grounded)
+		return
+	if wall_jump_lock_remaining <= 0.0:
+		velocity.x = direction * run_speed
 
 	if grounded:
 		last_wall_jump_side = 0
@@ -54,10 +78,6 @@ func _physics_process(delta: float) -> void:
 			pull *= fall_gravity_multiplier
 		velocity.y = minf(velocity.y + pull * delta, max_fall_speed)
 
-	jump_buffer_remaining = maxf(jump_buffer_remaining - delta, 0.0)
-	var pressed := Input.is_action_just_pressed("jump")
-	if pressed:
-		jump_buffer_remaining = jump_buffer_time
 	apply_wall_slide(grounded)
 	if pressed or jump_buffer_remaining > 0.0:
 		if is_wall_sliding:
@@ -72,6 +92,7 @@ func _physics_process(delta: float) -> void:
 		is_wall_sliding = false
 
 	if is_on_floor():
+		air_dash_used = false
 		last_wall_jump_side = 0
 		last_wall_jump_id = 0
 		jumps_used = 0
@@ -81,6 +102,43 @@ func _physics_process(delta: float) -> void:
 		if jump_buffer_remaining > 0.0:
 			try_jump(true)
 			cut_jump_if_released()
+
+
+func try_dash(grounded: bool) -> void:
+	if is_dashing or dash_cooldown_remaining > 0.0 or wall_jump_lock_remaining > 0.0:
+		return
+	if not grounded and air_dash_used:
+		return
+	is_dashing = true
+	is_wall_sliding = false
+	dash_direction = facing_direction
+	dash_remaining = dash_duration
+	if not grounded:
+		air_dash_used = true
+		coyote_remaining = 0.0
+
+
+func process_dash(delta: float, grounded: bool) -> void:
+	# A downward floor probe preserves contact on a grounded dash.
+	velocity = Vector2(dash_direction * dash_speed, gravity * delta if grounded else 0.0)
+	move_and_slide()
+	if is_on_floor():
+		air_dash_used = false
+		jumps_used = 0
+		last_wall_jump_side = 0
+		last_wall_jump_id = 0
+		coyote_remaining = coyote_time
+		if not grounded:
+			spawn_dust()
+	else:
+		air_dash_used = true
+		coyote_remaining = 0.0
+	dash_remaining = maxf(dash_remaining - delta, 0.0)
+	if dash_remaining <= 0.0 or is_on_wall():
+		is_dashing = false
+		dash_remaining = 0.0
+		dash_cooldown_remaining = dash_cooldown
+		velocity.x = 0.0
 
 
 func apply_wall_slide(grounded: bool) -> void:
@@ -110,6 +168,8 @@ func try_wall_jump() -> void:
 		return
 	last_wall_jump_side = side
 	last_wall_jump_id = wall_id
+	facing_direction = -side
+	air_dash_used = false
 	velocity = Vector2(-side * wall_jump_force_x, -wall_jump_force_y)
 	wall_jump_lock_remaining = wall_jump_input_lock
 	coyote_remaining = 0.0
@@ -141,6 +201,10 @@ func cut_jump_if_released() -> void:
 
 
 func reset_jump_state() -> void:
+	is_dashing = false
+	air_dash_used = false
+	dash_remaining = 0.0
+	dash_cooldown_remaining = 0.0
 	wall_jump_lock_remaining = 0.0
 	last_wall_jump_side = 0
 	last_wall_jump_id = 0
