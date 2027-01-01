@@ -29,7 +29,7 @@ Do not commit the generated `.godot/` folder.
 | `scenes/super_dash_test.tscn` | Early/full E release, vulnerable versus immune old targets |
 | `scenes/sword_test.tscn` | Three-hit combo, air slash, down+F slam, damage feedback |
 | `scenes/pistol_test.tscn` | Q, mouse aim/fire, T reload, eight directions, walls, shooting while moving |
-| `scenes/rifle_test.tscn` | Q twice, hold fire, spread recovery, T reload, magazine retention, Q back to sword |
+| `scenes/rifle_test.tscn` | Tab wheel or Q twice, hold fire, spread recovery, T reload, magazine retention, Q back to sword |
 
 All scenes use the same player resource. Hearts and ammo are in a CanvasLayer at
 top left. H/J/R health testing is enabled by default in these levels.
@@ -48,7 +48,8 @@ $checks = @(
     'human_hud_check',
     'sword_check',
     'pistol_check',
-    'rifle_check'
+    'rifle_check',
+    'weapon_wheel_check'
 )
 foreach ($check in $checks) {
     & $godotExe --headless --path . --script "res://tests/$check.gd" --quit-after 1600
@@ -71,6 +72,7 @@ code alone is not proof of success. Require the expected PASS messages and no
 | `sword_check.gd` | `SWORD CHECK FAILURES: 0` |
 | `pistol_check.gd` | `PISTOL CHECK FAILURES: 0` |
 | `rifle_check.gd` | `RIFLE CHECK FAILURES: 0` |
+| `weapon_wheel_check.gd` | `WEAPON WHEEL CHECK FAILURES: 0` |
 
 Graphical verification (omit `--headless`) is required for visual effects:
 
@@ -78,7 +80,10 @@ Graphical verification (omit `--headless`) is required for visual effects:
 & $godotExe --path . --script res://tests/human_hud_check.gd --quit-after 600
 & $godotExe --path . --script res://tests/pistol_check.gd --quit-after 1000
 & $godotExe --path . --script res://tests/rifle_check.gd --quit-after 1000
+& $godotExe --path . --script res://tests/weapon_wheel_check.gd --quit-after 600
 ```
+
+In the rifle range hold Tab, point up for sword, lower right for pistol or lower left for rifle. Check the gold equipped marker and cyan preview. Release at center to keep the current weapon. Verify Q still cycles after closing.
 
 The human HUD and hero visual tests can save preview images under `user://`.
 On Windows this is normally `%APPDATA%\Godot\app_userdata\Protocol Zero\`.

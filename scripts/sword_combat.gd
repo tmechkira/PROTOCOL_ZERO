@@ -35,7 +35,8 @@ func incompatible() -> bool:
 	return player.is_slamming or player.is_dashing or player.is_super_dashing or player.is_super_charging or player.is_low_profile or player.is_vaulting or player.is_ledge_hanging or player.is_ledge_climbing
 
 func _physics_process(delta: float) -> void:
-	if player.get_node("GunCombat").equipped:
+	var gun = player.get_node("GunCombat")
+	if gun.equipped or gun.wheel.visible:
 		cancel()
 		return
 	if hit_stop_remaining > 0.0:

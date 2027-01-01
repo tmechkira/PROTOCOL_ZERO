@@ -53,7 +53,8 @@ other projects. The user's latest instructions override older project notes.
 
 ## Current stopping point
 
-Pistol was accepted. Rifle is implemented and awaiting the user's test.
+Pistol and rifle accepted. Hold Tab for the weapon wheel, aim and release to equip.
+Step 17 is awaiting the user's test.
 Fire/electric swords and the pilotable robot/robot HUD are also NOT implemented.
 Do not interpret old plans or the user's phrase "keep robot HUD" as proof that
 robot code exists. Confirm actual repository contents.

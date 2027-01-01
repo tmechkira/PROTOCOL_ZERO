@@ -1,6 +1,7 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/human_hud.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/weapon_wheel.gd" id="2_wheel"]
 
 [sub_resource type="StyleBoxFlat" id="PanelStyle"]
 bg_color = Color(0.055, 0.07, 0.11, 0.94)
@@ -79,3 +80,14 @@ mouse_filter = 2
 theme_override_colors/font_color = Color(0.6, 0.65, 0.73, 1)
 theme_override_font_sizes/font_size = 12
 text = "TEST: H damage | J heal | R reset"
+
+[node name="WeaponWheel" type="Control" parent="Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("2_wheel")

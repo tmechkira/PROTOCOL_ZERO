@@ -208,7 +208,8 @@ func _physics_process(delta: float) -> void:
 	if not is_dashing and not is_super_dashing and wall_jump_lock_remaining <= 0.0 and not is_zero_approx(direction):
 		facing_direction = signf(direction)
 	var grounded := is_on_floor() and velocity.y >= 0.0
-	if Input.is_action_just_pressed("super_down") or (Input.is_action_just_pressed("attack") and Input.is_action_pressed("combat_down") and not grounded):
+	var slam_pressed := Input.is_action_just_pressed("super_down") or (Input.is_action_just_pressed("attack") and Input.is_action_pressed("combat_down") and not grounded)
+	if slam_pressed and not $GunCombat.wheel.visible:
 		try_start_slam(grounded)
 	if is_slamming:
 		process_slam()
@@ -217,7 +218,8 @@ func _physics_process(delta: float) -> void:
 	var pressed := Input.is_action_just_pressed("jump")
 	if pressed:
 		jump_buffer_remaining = jump_buffer_time
-	update_super_charge(delta)
+	if not $GunCombat.wheel.visible:
+		update_super_charge(delta)
 	if is_super_dashing:
 		dash_buffer_remaining = 0.0
 		dash_chain_queued = false

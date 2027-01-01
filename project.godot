@@ -73,6 +73,10 @@ combat_down={
 "events": [Object(InputEventKey,"physical_keycode":4194322), Object(InputEventKey,"physical_keycode":83)]
 }
 
+weapon_wheel={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":4194306)]
+}
 switch_weapon={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":81)]

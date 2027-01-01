@@ -46,7 +46,7 @@ class GunState:
 
 var weapon := Weapon.SWORD
 var equipped: bool:
-	get: return weapon != Weapon.SWORD
+	get: return weapon == Weapon.PISTOL or weapon == Weapon.RIFLE
 var is_rifle: bool:
 	get: return weapon == Weapon.RIFLE
 var capacity: int:
@@ -60,23 +60,36 @@ var flash_remaining := 0.0
 var aim := Vector2.RIGHT
 var shots_fired := 0
 @onready var player = get_parent()
+@onready var wheel = get_parent().get_node("HumanHUD/Root/WeaponWheel")
 @onready var ammo_label: Label = get_parent().get_node("HumanHUD/Root/Panel/Content/Ammo")
 
 func _ready() -> void:
 	update_counter()
 
 func update_weapon_selection() -> void:
-	if Input.is_action_just_pressed("switch_weapon"):
-		state.reload_remaining = 0.0
-		weapon = (weapon + 1) % Weapon.size()
-		spread = 0.0
-		player.get_node("SwordCombat").cancel()
-		flash_remaining = 0.0
-		update_counter()
-		queue_redraw()
+	if Input.is_action_pressed("weapon_wheel"):
+		if not wheel.visible:
+			wheel.open(weapon, Weapon.keys())
+			flash_remaining = 0.0
+			player.cancel_super_charge()
+	elif wheel.visible:
+		equip_weapon(wheel.close())
+	elif Input.is_action_just_pressed("switch_weapon"):
+		equip_weapon((weapon + 1) % Weapon.size())
+
+func equip_weapon(next: Weapon) -> void:
+	if next == weapon:
+		return
+	state.reload_remaining = 0.0
+	weapon = next
+	spread = 0.0
+	player.get_node("SwordCombat").cancel()
+	flash_remaining = 0.0
+	update_counter()
+	queue_redraw()
 
 func can_fire() -> bool:
-	return equipped and not player.is_super_dashing and not player.is_slamming and not player.is_ledge_hanging and not player.is_ledge_climbing and not player.is_vaulting
+	return equipped and not wheel.visible and not player.is_super_dashing and not player.is_slamming and not player.is_ledge_hanging and not player.is_ledge_climbing and not player.is_vaulting
 
 func get_aim_direction() -> Vector2:
 	return quantize_aim(get_global_mouse_position() - global_position - (RIFLE_OFFSET if is_rifle else Vector2.ZERO))
@@ -97,7 +110,7 @@ func _physics_process(delta: float) -> void:
 			state.ammo = capacity
 	if not Input.is_action_pressed("shoot") or not can_fire() or state.reload_remaining > 0.0 or state.ammo == 0:
 		spread = move_toward(spread, 0.0, rifle_spread_recovery * delta)
-	if equipped:
+	if equipped and not wheel.visible:
 		aim = get_aim_direction()
 		if Input.is_action_just_pressed("reload"):
 			start_reload()
@@ -151,7 +164,7 @@ func reset_gun() -> void:
 
 func update_counter() -> void:
 	if not equipped:
-		ammo_label.text = "SWORD  |  Q: pistol"
+		ammo_label.text = "SWORD  |  Q: pistol  |  TAB: wheel"
 		return
 	var title := "RIFLE" if is_rifle else "PISTOL"
 	var hint := "T: reload"

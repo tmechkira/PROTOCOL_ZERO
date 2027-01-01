@@ -1,6 +1,6 @@
 # Codex handoff — Protocol Zero
 
-Step 16 — Rifle implemented after the player accepted the pistol. Await rifle feedback.
+Step 17 — Weapon wheel implemented after the player accepted the rifle. Await wheel feedback.
 Use `git log` and actual code as the current source of truth.
 
 ## Vision and working agreement
@@ -55,6 +55,15 @@ cartoon figure with dark hair/clothing, not that final design.
   and cooldowns. Switching cancels reload. Spread grows with fire and recovers on
   release. Tune Player/GunCombat → Rifle. See [rifle.md](rifle.md).
 
+- Weapon wheel: hold Tab, hover with the mouse, release to equip. Center keeps
+  the current weapon. Gold marks equipped, cyan marks preview. Movement continues.
+  Opening cancels sword attacks and super charge, blocks new attacks, shots and Q.
+  Switching uses the same equip_weapon method as Q. Tune radius and dead zone
+  on HumanHUD/Root/WeaponWheel in scenes/human_hud.tscn.
+  For future weapons append a contiguous Weapon enum entry in gun_combat.gd,
+  map its name to an icon in scripts/weapon_wheel.gd and implement its behavior.
+  The wheel derives sector angles and Q order from the enum.
+
 ## Not implemented / next work
 
 Wait for feedback on `scenes/rifle_test.tscn` before any next feature.
@@ -86,7 +95,7 @@ Current combat targets are passive training targets, not enemy AI.
 | Ledge drop | Down/C/S |
 | Ledge jump away | Opposite direction + Space |
 | Sword | F when sword equipped |
-| Sword / pistol / rifle | Q |
+| Sword / pistol / rifle | Q cycles, or hold Tab and release over a sector |
 | Aim guns | Mouse position, eight quantized sectors |
 | Shoot | Left mouse button |
 | Reload | T |

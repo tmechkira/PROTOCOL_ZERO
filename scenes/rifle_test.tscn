@@ -12,7 +12,7 @@ position = Vector2(940, 540)
 
 [node name="Instructions" parent="." index="6"]
 position = Vector2(354, 34)
-text = "RIFLE RANGE     /     Press Q twice to equip the rifle
+text = "Hold TAB, aim at a weapon and release TAB to equip
 Mouse: aim     |     Hold left click: automatic fire     |     T: reload
 Try short bursts at the far target. Release to recover accuracy.
 Q cycles sword > pistol > rifle     |     F: sword attack"
