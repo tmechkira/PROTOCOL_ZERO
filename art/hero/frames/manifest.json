@@ -23,5 +23,10 @@
 		"fps": 18.0000018000002,
 		"frames": 6,
 		"source": "Run"
+	},
+	"walk": {
+		"fps": 16.499999175,
+		"frames": 11,
+		"source": "Walk"
 	}
 }

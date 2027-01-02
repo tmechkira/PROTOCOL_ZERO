@@ -22,15 +22,15 @@ Do not commit the generated `.godot/` folder.
 
 | Scene | What to check |
 |---|---|
-| `scenes/test_level.tscn` | Full movement course, tunnel, slam platforms, pillars, camera limits and respawn |
+| `scenes/test_level.tscn` | Tap Q/D on AZERTY to walk, hold past 0.25 s to run, reverse at speed, release to brake. X cycles weapons. Full movement course, tunnel, slam platforms, pillars, camera limits and respawn |
 | `scenes/wall_jump_test.tscn` | Alternate walls with pistol and rifle aimed backward. Face the destination, then the contacted wall. No extra air jump after wall contact. |
 | `scenes/ladder_test.tscn` | Hold Up, release midway, continue to roof, Down to descend, direction + Space to detach. |
 | `scenes/ledge_test.tscn` | Hang/climb/drop/jump-away, blocked ceiling rejection |
 | `scenes/vault_test.tscn` | 24/48 px obstacles auto-vault, 112 px wall blocked |
 | `scenes/super_dash_test.tscn` | Early/full E release, vulnerable versus immune old targets |
 | `scenes/sword_test.tscn` | Click front/up/back in a combo, F for quick slash. Jump above rightmost target and click below for air cut. Down key + click slams. Hold to gold to charge. |
-| `scenes/pistol_test.tscn` | Q, mouse aim/fire, R reload, arbitrary angles, walls, shooting while moving |
-| `scenes/rifle_test.tscn` | Tab wheel or Q twice, hold fire, spread recovery, R reload, magazine retention, Q back to sword |
+| `scenes/pistol_test.tscn` | X, mouse aim/fire, R reload, arbitrary angles, walls, shooting while moving |
+| `scenes/rifle_test.tscn` | Tab wheel or X twice, hold fire, spread recovery, R reload, magazine retention, X back to sword |
 | `scenes/enemy_test.tscn` | Watch patrol turn at the gap, jump across, dodge the red warning, check health and knockback. Restart with F6 after the robot dies. |
 | `scenes/death_test.tscn` | Cross the gap and touch the beacon. Lose all HP, check input lock, full health, blinking, enemy reset, then drop into the gap to test immediate return. |
 | `scenes/loot_test.tscn` | Kill robot, collect parts on foot, press G at station, choose a weapon, click Upgrade, close with Esc. Check costs, level cap and retained upgrades after falling. |
@@ -131,7 +131,7 @@ Graphical verification (omit `--headless`) is required for visual effects:
 
 In Field Test, aim against travel, walk with RMB and fire with LMB. Compare reticle size at rest, running, crouched and airborne. R reloads without healing. K resets test HP.
 
-In the rifle range hold Tab, point up for sword, lower right for pistol or lower left for rifle. Check that the equipped marker and HUD change immediately across sectors during one hold. Center keeps the last choice. Release closes the wheel. Verify Q still cycles after closing.
+In the rifle range hold Tab, point up for sword, lower right for pistol or lower left for rifle. Check that the equipped marker and HUD change immediately across sectors during one hold. Center keeps the last choice. Release closes the wheel. Verify X still cycles after closing.
 
 The human HUD and hero visual tests can save preview images under `user://`.
 On Windows this is normally `%APPDATA%\Godot\app_userdata\Protocol Zero\`.

@@ -51,7 +51,7 @@ cartoon figure with dark hair/clothing, not that final design.
 - Sword: LMB release selects left/right/up or airborne down. Buffered hits keep their own direction. F strikes horizontally toward facing. Three ground hits (15/20/30), one air slash (18), combo buffer,
   active swing window, once per target per swing, wall occlusion, target knockback,
   white flash, floating numbers and local hit stop.
-- Pistol: Q cycles sword/pistol/rifle; continuous cursor aim; left mouse
+- Pistol: X cycles sword/pistol/rifle; continuous cursor aim; left mouse
   shoots/holds to repeat. 12 damage, 12-round magazine, 4 shots/s, 1.1 s reload on R.
   Swept ray bullets stop on walls/enemies; code-drawn muzzle flash, visual recoil,
   impact sparks; ammo display beside capsules. Unlimited reserve ammo for now.
@@ -65,12 +65,12 @@ cartoon figure with dark hair/clothing, not that final design.
 
 - Weapon wheel: hold Tab and move the mouse to equip instantly. Release only closes.
   Center keeps the last selection. Gold marks equipped, cyan marks hover. Movement continues.
-  Opening cancels sword attacks and super charge, blocks new attacks, shots and Q.
-  Switching uses the same equip_weapon method as Q. Tune radius and dead zone
+  Opening cancels sword attacks and super charge, blocks new attacks, shots and X.
+  Switching uses the same equip_weapon method as X. Tune radius and dead zone
   on HumanHUD/Root/WeaponWheel in scenes/human_hud.tscn.
   For future weapons append a contiguous Weapon enum entry in gun_combat.gd,
   map its name to an icon in scripts/weapon_wheel.gd and implement its behavior.
-  The wheel derives sector angles and Q order from the enum.
+  The wheel derives sector angles and X order from the enum.
 
 - GroundRobot in `scenes/enemy_test.tscn` patrols, detects with line of sight,
   chases, warns before a melee hit, takes damage and dies. Open
@@ -133,7 +133,7 @@ The previous training ranges still use passive targets.
 
 | Action | Input |
 |---|---|
-| Move | A/D or left/right arrows |
+| Move | Physical A/D (AZERTY Q/D) or arrows. Walk for 0.25 s, then accelerate to run. Reverse without restarting the delay. |
 | Jump | Space |
 | Dash | Shift, horizontal only |
 | Super dash | Hold E, release after full charge |
@@ -145,7 +145,7 @@ The previous training ranges still use passive targets.
 | Ledge drop | Down/C/S |
 | Ledge jump away | Opposite direction + Space |
 | Sword | Click toward a target (downward only in air), hold 0.8 s until gold and release for 60 base damage, F for quick slash. Down + click in air slams. |
-| Sword / pistol / rifle | Q cycles, or hold Tab and move to a sector |
+| Sword / pistol / rifle | X cycles, or hold Tab and move to a sector |
 | Aim guns | Continuous cursor aim. Legs follow movement, upper body aims. Hold RMB for precision walking |
 | Shoot | Left mouse button |
 | Reload | R |

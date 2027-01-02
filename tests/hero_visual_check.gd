@@ -12,7 +12,59 @@ func check(ok: bool, label: String) -> void:
 	else:
 		print("PASS ", label)
 
+func key(physical: Key, label: Key, down: bool) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = physical
+	event.keycode = label
+	event.pressed = down
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+func ticks(count: int) -> void:
+	for i in count:
+		await physics_frame
+	await process_frame
+
+func check_gait() -> void:
+	var level = load("res://scenes/test_level.tscn").instantiate()
+	root.add_child(level)
+	var p = level.get_node("Player")
+	var visual = p.get_node("Visual")
+	var gun = p.get_node("GunCombat")
+	p.position.x = 140
+	await ticks(5)
+	key(KEY_A, KEY_Q, true)
+	await ticks(8)
+	visual.update_visual()
+	check(p.velocity.x == -p.walk_speed and visual.animation == &"walk" and not gun.equipped, "AZERTY Q walks left without weapon switch")
+	key(KEY_A, KEY_Q, false)
+	await ticks(2)
+	check(p.velocity.x == 0, "Tap stops quickly")
+	key(KEY_D, KEY_D, true)
+	await ticks(15)
+	check(p.velocity.x == p.walk_speed, "Walk through 0.25 seconds at 60 Hz")
+	await ticks(1)
+	check(p.velocity.x > p.walk_speed and p.velocity.x < p.run_speed, "Smooth acceleration after delay")
+	await ticks(5)
+	visual.update_visual()
+	check(p.velocity.x == p.run_speed and visual.animation == &"run", "Held D runs")
+	key(KEY_D, KEY_D, false)
+	key(KEY_A, KEY_Q, true)
+	await ticks(1)
+	check(p.velocity.x == -p.run_speed, "Reverse without a fresh walk")
+	key(KEY_A, KEY_Q, false)
+	var stop_x: float = p.position.x
+	await ticks(4)
+	check(p.velocity.x == 0 and absf(p.position.x-stop_x) < 6, "Run brakes within six pixels")
+	key(KEY_X, KEY_X, true)
+	await ticks(2)
+	key(KEY_X, KEY_X, false)
+	check(gun.equipped and p.velocity.x == 0, "Physical X switches without moving")
+	level.queue_free()
+	await process_frame
+
 func run_checks() -> void:
+	await check_gait()
 	var level = load("res://scenes/vault_test.tscn").instantiate()
 	root.add_child(level)
 	var p = level.get_node("Player")

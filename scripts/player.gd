@@ -35,11 +35,15 @@ var death_remaining := 0.0
 var protection_remaining := 0.0
 
 @export_group("Horizontal Movement")
-@export var run_speed: float = 280.0
+@export_range(1.0, 1000.0) var walk_speed := 136.0
+@export_range(1.0, 1000.0) var run_speed := 280.0
+@export_range(0.0, 2.0, 0.01) var run_delay := 0.25
 ## Speed gained per second while accelerating on the ground.
-@export_range(1.0, 10000.0) var ground_acceleration: float = 2200.0
+@export_range(1.0, 10000.0) var acceleration := 2200.0
 ## Ground braking when releasing, reversing, or shedding extra dash speed.
-@export_range(1.0, 10000.0) var ground_deceleration: float = 2600.0
+@export_range(1.0, 10000.0) var deceleration := 5600.0
+var move_held := 0.0
+var released_run_side := 0.0
 ## Speed gained per second while steering in the air.
 @export_range(1.0, 10000.0) var air_acceleration: float = 1400.0
 ## Air braking when releasing, reversing, or shedding extra dash speed.
@@ -302,6 +306,20 @@ func _physics_process(delta: float) -> void:
 		protection_remaining = maxf(0.0, protection_remaining - delta)
 		$Health.invulnerable = protection_remaining > 0.0
 	$GunCombat.update_weapon_selection()
+	# Measure real movement keys, never the forced direction of a wall jump.
+	var input_side := Input.get_axis("move_left", "move_right")
+	if not is_zero_approx(input_side):
+		# A reversal during the short braking interval continues the run.
+		if released_run_side * input_side < 0.0 and not is_zero_approx(velocity.x):
+			move_held = run_delay
+		released_run_side = 0.0
+		move_held += delta
+	elif not Input.is_action_pressed("move_left") and not Input.is_action_pressed("move_right"):
+		if move_held > run_delay and is_on_floor():
+			released_run_side = signf(velocity.x)
+		elif is_zero_approx(velocity.x) or not is_on_floor():
+			released_run_side = 0.0
+		move_held = 0.0
 	if $SwordCombat.consume_hit_stop(delta):
 		return
 	if is_vaulting:
@@ -850,13 +868,18 @@ func spawn_slam_effects(point: Vector2, impact: Dictionary) -> void:
 
 func apply_horizontal_movement(direction: float, grounded: bool, delta: float) -> void:
 	var target_speed := direction * (low_clearance_speed if is_low_profile else run_speed)
-	if grounded and not is_low_profile and $GunCombat.is_focusing():
-		target_speed = direction * minf(run_speed, $GunCombat.walk_speed)
-	var acceleration := ground_acceleration if grounded else air_acceleration
-	var deceleration := ground_deceleration if grounded else air_deceleration
+	if grounded and not is_low_profile:
+		if $GunCombat.is_focusing():
+			target_speed = direction * minf(run_speed, $GunCombat.walk_speed)
+		elif move_held <= run_delay + 0.000001:
+			target_speed = direction * minf(run_speed, walk_speed)
+		elif velocity.x * direction < 0.0:
+			velocity.x = -velocity.x
+	var gain := acceleration if grounded else air_acceleration
+	var brake := deceleration if grounded else air_deceleration
 	var braking := is_zero_approx(direction) or velocity.x * direction < 0.0
 	braking = braking or absf(velocity.x) > absf(target_speed)
-	velocity.x = move_toward(velocity.x, target_speed, (deceleration if braking else acceleration) * delta)
+	velocity.x = move_toward(velocity.x, target_speed, (brake if braking else gain) * delta)
 
 
 func get_requested_dash_direction() -> Vector2:
@@ -1184,6 +1207,8 @@ func cut_jump_if_released() -> void:
 
 
 func reset_jump_state() -> void:
+	move_held = 0.0
+	released_run_side = 0.0
 	ladder = null
 	ladder_crossing = false
 	wall_flight = 0

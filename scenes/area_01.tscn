@@ -736,7 +736,7 @@ position = Vector2(1240, 433)
 z_index = -2
 script = ExtResource("9")
 title = "LMB   /   STRIKE"
-hint = "Q   or   Tab   /   weapons"
+hint = "X   or   Tab   /   weapons"
 
 [node name="Sign4" type="Node2D" parent="Street"]
 position = Vector2(1630, 433)

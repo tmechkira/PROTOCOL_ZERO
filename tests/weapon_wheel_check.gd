@@ -83,6 +83,6 @@ func run_checks() -> void:
 	Input.action_press("switch_weapon")
 	await frames()
 	Input.action_release("switch_weapon")
-	check(gun.weapon == gun.Weapon.PISTOL and gun.try_shoot(), "Q and shooting work after close")
+	check(gun.weapon == gun.Weapon.PISTOL and gun.try_shoot(), "X and shooting work after close")
 	print("WEAPON WHEEL CHECK FAILURES: ", failures)
 	quit(0 if failures == 0 else 1)

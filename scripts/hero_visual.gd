@@ -32,7 +32,7 @@ func update_visual() -> void:
 	elif not player.is_on_floor():
 		state = &"jump" if player.velocity.y < 0.0 else &"fall"
 	elif absf(player.velocity.x) > 5.0:
-		state = &"run"
+		state = &"walk" if absf(player.velocity.x) <= player.walk_speed or gun.is_focusing() else &"run"
 	var movement: float = player.move_axis()
 	var wall_side: int = player.wall_facing_side()
 	if wall_side != 0:
@@ -67,6 +67,8 @@ func update_visual() -> void:
 	if player.ladder:
 		speed_scale = 0.0
 		frame = int(absf(player.global_position.y - player.ladder.global_position.y) / 6.0) % sprite_frames.get_frame_count(state)
+	elif state == &"walk":
+		speed_scale = clampf(absf(player.velocity.x) / player.walk_speed, 0.4, 1.5)
 	elif state == &"run":
 		speed_scale = clampf(absf(player.velocity.x) / maxf(player.run_speed, 1.0), 0.4, 2.0)
 	elif state == &"vault":

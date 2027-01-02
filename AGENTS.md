@@ -47,7 +47,7 @@ other projects. The user's latest instructions override older project notes.
   restore double jump. Normal air jumps return on landing; alternating wall jumps
   remain possible. Wall jumps and ledge grabs still restore dash charges.
 - Slam below `min_height` causes **zero damage and zero impact effects**.
-- Gun aiming is continuous toward the cursor. Q cycles sword/pistol/rifle,
+- Gun aiming is continuous toward the cursor. X cycles sword/pistol/rifle,
   left mouse fires, hold right mouse for precise aim and walking, R reloads. Sword uses LMB release for slash, hold to gold then release for charged strike.
   Mouse sets the slash direction on release (left/right/up, down in air only). F remains a quick horizontal slash. Down + LMB with sword or down + F in air triggers Super Down.
   K resets health in test scenes.

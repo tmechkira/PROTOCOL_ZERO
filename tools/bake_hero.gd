@@ -30,8 +30,14 @@ func bake() -> void:
 	rig.set_process(false)
 	var player: AnimationPlayer = rig.get_animation_player()
 	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	var animations := ["Idle", "Walk", "Run", "Jump", "Roll", "Dead1"]
 	var manifest := {}
-	for animation in ["Idle", "Run", "Jump", "Roll", "Dead1"]:
+	if "--walk-only" in OS.get_cmdline_user_args():
+		animations = ["Walk"]
+		manifest = JSON.parse_string(FileAccess.get_file_as_string(OUTPUT + "manifest.json"))
+		for entry in manifest.values():
+			entry.frames = int(entry.frames)
+	for animation in animations:
 		rig.play_animation(animation)
 		rig.position = Vector2(64, 96)
 		rig.scale = Vector2.ONE * 0.6
@@ -50,5 +56,5 @@ func bake() -> void:
 		manifest[animation.to_lower()] = {"frames": count, "fps": count / length, "source": animation}
 		print("BAKED ", animation, " ", count, " frames")
 	var file := FileAccess.open(OUTPUT + "manifest.json", FileAccess.WRITE)
-	file.store_string(JSON.stringify(manifest, "\t"))
+	file.store_string(JSON.stringify(manifest, "\t") + "\n")
 	quit()
