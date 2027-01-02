@@ -6,11 +6,20 @@ func frames(count: int) -> void:
 	for i in range(count):
 		await physics_frame
 		await process_frame
+func check_wall_pose(side: int) -> void:
+	var gun = p.get_node("GunCombat")
+	gun.aim = Vector2(-side, 0)
+	p.body_visual.update_visual()
+	assert(p.body_visual.visible and not p.get_node("GunPose").visible, "Mouse pose overrode parkour")
+	assert(p.body_visual.flip_h == (side < 0), "Facing away from destination wall")
+
 func run_checks() -> void:
 	var level = load("res://scenes/wall_jump_test.tscn").instantiate()
 	root.add_child(level)
 	p = level.get_node("Player")
 	await frames(4)
+	var gun = p.get_node("GunCombat")
+	gun.equip_weapon(gun.Weapon.PISTOL)
 	Input.action_press("move_left")
 	Input.action_press("jump")
 	for i in range(120):
@@ -18,10 +27,13 @@ func run_checks() -> void:
 		if p.is_wall_sliding:
 			break
 	assert(p.is_wall_sliding, "Initial slide failed")
+	check_wall_pose(-1)
 	Input.action_release("jump")
 	await frames(1)
 	var previous_y: float = p.position.y
 	for index in range(3):
+		if index == 1:
+			gun.equip_weapon(gun.Weapon.RIFLE)
 		var side = -1 if index % 2 == 0 else 1
 		Input.action_release("move_left" if side == -1 else "move_right")
 		Input.action_press("move_right" if side == -1 else "move_left")
@@ -35,6 +47,7 @@ func run_checks() -> void:
 		Input.action_press("move_left" if side == -1 else "move_right")
 		await frames(18)
 		assert(p.wall_flight == -side and p.move_axis() == -side, "Reverse input interrupted flight")
+		check_wall_pose(-side)
 		assert(p.velocity.x * -side > 0, "Input lock failed")
 		if index < 2:
 			for i in range(120):
@@ -43,6 +56,7 @@ func run_checks() -> void:
 					break
 			assert(p.wall_flight == 0, "Opposite wall unlocks direction")
 			assert(p.is_wall_sliding, "Opposite wall not reached")
+			check_wall_pose(-side)
 			assert(p.position.y < previous_y - 50, "No climbing progress")
 			previous_y = p.position.y
 		print("PASS alternating wall jump ", index + 1)
@@ -66,6 +80,10 @@ func run_checks() -> void:
 	Input.action_release("move_left")
 	await frames(150)
 	assert(p.is_on_floor() and p.last_wall_jump_side == 0, "Landing reset failed")
+	p.body_visual.update_visual()
+	assert(p.get_node("GunPose").visible, "Gun stance missing after landing")
+	print("PASS wall facing beats opposite aim and landing restores gun stance")
+	gun.equip_weapon(gun.Weapon.SWORD)
 	p.position.y = 900
 	await frames(5)
 	assert(p.last_wall_jump_side == 0 and p.wall_jump_lock_remaining == 0, "Respawn reset failed")

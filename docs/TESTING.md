@@ -23,7 +23,7 @@ Do not commit the generated `.godot/` folder.
 | Scene | What to check |
 |---|---|
 | `scenes/test_level.tscn` | Full movement course, tunnel, slam platforms, pillars, camera limits and respawn |
-| `scenes/wall_jump_test.tscn` | Alternating pillar wall jumps, no extra air jump after wall contact |
+| `scenes/wall_jump_test.tscn` | Alternate walls with pistol and rifle aimed backward. Face the destination, then the contacted wall. No extra air jump after wall contact. |
 | `scenes/ladder_test.tscn` | Hold Up, release midway, continue to roof, Down to descend, direction + Space to detach. |
 | `scenes/ledge_test.tscn` | Hang/climb/drop/jump-away, blocked ceiling rejection |
 | `scenes/vault_test.tscn` | 24/48 px obstacles auto-vault, 112 px wall blocked |

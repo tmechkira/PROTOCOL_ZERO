@@ -33,7 +33,10 @@ func update_visual() -> void:
 	elif absf(player.velocity.x) > 5.0:
 		state = &"run"
 	var movement: float = player.move_axis()
-	if player.ladder:
+	var wall_side: int = player.wall_facing_side()
+	if wall_side != 0:
+		flip_h = wall_side < 0
+	elif player.ladder or player.is_dashing or player.is_sliding:
 		flip_h = player.facing_direction < 0.0
 	elif not is_zero_approx(movement) and not player.is_dead and not player.is_ledge_hanging and not player.is_ledge_climbing:
 		flip_h = movement < 0.0
@@ -63,7 +66,7 @@ func update_visual() -> void:
 		speed_scale = clampf(absf(player.velocity.x) / maxf(player.run_speed, 1.0), 0.4, 2.0)
 	elif state == &"vault":
 		speed_scale = sprite_frames.get_frame_count(state) / (sprite_frames.get_animation_speed(state) * maxf(player.vault_duration, 0.05))
-	pose.visible = gun.can_fire() and not player.is_dashing and not player.is_sliding and not player.is_wall_sliding
+	pose.visible = gun.can_fire() and wall_side == 0 and not player.is_dashing and not player.is_sliding and not player.is_wall_sliding
 	visible = not pose.visible
 	if pose.visible:
 		pose.modulate = modulate

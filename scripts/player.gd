@@ -244,6 +244,12 @@ func _input(event: InputEvent) -> void:
 		mouse_active = true
 
 
+func wall_facing_side() -> int:
+	if is_on_floor() or is_dead:
+		return 0
+	return wall_flight if wall_flight != 0 else wall_contact_side
+
+
 func move_axis() -> float:
 	if wall_flight != 0:
 		return float(wall_flight)

@@ -217,6 +217,10 @@ func update_counter() -> void:
 func _draw() -> void:
 	if not can_fire():
 		return
+	# Keep the wall-jump silhouette clear until the player actively uses the gun.
+	if player.wall_facing_side() != 0:
+		if not is_focusing() and not Input.is_action_pressed("shoot") and flash_remaining <= 0:
+			return
 	var recoil := (rifle_recoil_distance if is_rifle else recoil_distance) * flash_remaining / 0.06
 	if player.is_low_profile and not player.is_sliding:
 		recoil *= crouch_recoil_multiplier
