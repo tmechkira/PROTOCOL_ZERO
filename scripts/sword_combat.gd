@@ -215,8 +215,6 @@ func _draw() -> void:
 	if charging:
 		var ratio := charge_elapsed / charge_time
 		var color := charged_color if ratio >= 1.0 else Color("66f6eb")
-		draw_rect(Rect2(-27,-61,54,9),Color("101824"))
-		draw_rect(Rect2(-25,-59,50*ratio,5),color)
 		var axis := attack_axis(get_local_mouse_position())
 		var tip := axis * 38 if axis.y != 0 else Vector2(29 * axis.x,-37)
 		if not attacking:

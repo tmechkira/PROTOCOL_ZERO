@@ -192,7 +192,6 @@ var vault_saved_speed: float = 0.0
 @onready var ledge_head: RayCast2D = $LedgeHead
 @onready var ledge_top: RayCast2D = $LedgeTop
 @onready var wall_right: RayCast2D = $WallRight
-@onready var charge_bar: ProgressBar = $ChargeBar
 @onready var super_hitbox = $SuperDashHitbox
 @onready var body_shape: CollisionShape2D = $CollisionShape2D
 @onready var body_visual: AnimatedSprite2D = $Visual
@@ -1010,9 +1009,6 @@ func update_super_charge(delta: float) -> void:
 		return
 	if Input.is_action_pressed("super_dash"):
 		super_charge_elapsed = minf(super_charge_elapsed + delta, super_dash_charge_time)
-		charge_bar.show()
-		charge_bar.value = super_charge_elapsed / super_dash_charge_time
-		charge_bar.modulate = Color.GREEN if super_charge_elapsed >= super_dash_charge_time else Color.CYAN
 	elif Input.is_action_just_released("super_dash"):
 		var ready_to_dash := super_charge_elapsed >= super_dash_charge_time
 		cancel_super_charge()
@@ -1030,8 +1026,6 @@ func update_super_charge(delta: float) -> void:
 func cancel_super_charge() -> void:
 	is_super_charging = false
 	super_charge_elapsed = 0.0
-	charge_bar.hide()
-	charge_bar.value = 0.0
 
 
 func process_super_dash(delta: float, grounded: bool) -> void:

@@ -32,10 +32,10 @@ func run() -> void:
 			gun.pistol.ammo -= 1
 		Input.action_press("super_dash")
 		await ticks(full)
-		check(p.is_super_charging and p.charge_bar.visible and p.charge_bar.value == 1, "Ready before " + action)
+		check(p.is_super_charging and p.super_charge_elapsed >= p.super_dash_charge_time and not p.has_node("ChargeBar"), "Ready without meter before " + action)
 		Input.action_press(action)
 		await ticks(2)
-		check(not p.is_super_charging and not p.is_super_dashing and not p.charge_bar.visible and p.super_charge_elapsed == 0, action + " cancels full charge")
+		check(not p.is_super_charging and not p.is_super_dashing and p.super_charge_elapsed == 0, action + " cancels full charge")
 		match action:
 			"jump": check(p.velocity.y < 0, "Jump still works")
 			"dash": check(p.is_dashing, "Normal dash still works")

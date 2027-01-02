@@ -45,17 +45,6 @@ exclude_parent = true
 target_position = Vector2(18, 0)
 exclude_parent = true
 
-[node name="ChargeBar" type="ProgressBar" parent="."]
-visible = false
-offset_left = -30.0
-offset_top = -46.0
-offset_right = 30.0
-offset_bottom = -36.0
-mouse_filter = 2
-max_value = 1.0
-step = 0.001
-show_percentage = false
-
 [node name="SuperDashHitbox" type="Area2D" parent="."]
 collision_layer = 0
 collision_mask = 2
