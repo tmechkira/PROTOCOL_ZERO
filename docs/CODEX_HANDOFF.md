@@ -105,9 +105,13 @@ cartoon figure with dark hair/clothing, not that final design.
   Area 01 with the player near the gate. Death resets an active encounter. Victory
   awards salvage once, reopens the arena and pauses until Esc.
 
+- Run_Field_Test.bat opens scenes/field_test.tscn for a short integrated course.
+  Five beacons, a reusable target, three salvage robots, fusion station and Warden.
+  Health debug keys are enabled here. The default launcher still opens Area 01.
+
 ## Not implemented / next work
 
-Wait for feedback on `scenes/ladder_test.tscn`. No inventory, crafting or disk saves.
+Wait for feedback on `scenes/field_test.tscn`. No inventory, crafting or disk saves.
 
 Earlier requests were interrupted by later tasks:
 

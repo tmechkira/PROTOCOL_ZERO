@@ -35,7 +35,16 @@ Do not commit the generated `.godot/` folder.
 | `scenes/death_test.tscn` | Cross the gap and touch the beacon. Lose all HP, check input lock, full hearts, blinking, enemy reset, then drop into the gap to test immediate return. |
 | `scenes/loot_test.tscn` | Kill robot, collect parts on foot, press G at station, choose a weapon, click Upgrade, close with Esc. Check costs, level cap and retained upgrades after falling. |
 | `scenes/boss_test.tscn` | Move right to seal the gate. Dodge the charge and four shots, leave the slam zone. Verify faster phase II, retry after death, reward and Esc. |
+| `scenes/field_test.tscn` | Run_Field_Test.bat opens the combined course. Test movement, H/J/R health, weapon damage, salvage, upgrades and Warden. |
 | `scenes/area_01.tscn` | Reach Terminus, check both beacons, G station and escalating patrols. Health debug keys are disabled here. |
+
+Run the short integrated course separately and require `FIELD TEST CHECK FAILURES: 0`.
+It uses movement inputs, scripted weapon aim, the fusion menu and a death at the boss gate.
+Run the boss check separately for phase two and victory.
+
+```powershell
+& $godotExe --headless --fixed-fps 60 --path . --script res://tests/field_test_check.gd --quit-after 6500
+```
 
 The full route uses a longer timeout. Run it separately from short checks.
 
