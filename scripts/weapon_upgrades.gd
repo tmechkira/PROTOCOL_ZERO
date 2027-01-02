@@ -59,6 +59,7 @@ func upgrade(weapon: int = gun.weapon) -> bool:
 		Weapon.SWORD:
 			sword.combo_damage += Vector3.ONE * sword_damage_bonus
 			sword.air_damage += sword_damage_bonus
+			sword.charged_damage += sword_damage_bonus
 		Weapon.PISTOL:
 			gun.damage += pistol_damage_bonus
 		Weapon.RIFLE:

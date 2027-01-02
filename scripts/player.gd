@@ -304,7 +304,9 @@ func _physics_process(delta: float) -> void:
 		var dx := get_global_mouse_position().x - global_position.x
 		if absf(dx) > 1.0:
 			facing_direction = signf(dx)
-	var slam_pressed := Input.is_action_just_pressed("super_down") or (Input.is_action_just_pressed("attack") and Input.is_action_pressed("combat_down") and not grounded)
+	var sword_click: bool = not $GunCombat.equipped and Input.is_action_just_pressed("shoot")
+	var strike := Input.is_action_just_pressed("attack") or sword_click
+	var slam_pressed := Input.is_action_just_pressed("super_down") or (strike and Input.is_action_pressed("combat_down") and not grounded)
 	if slam_pressed and not $GunCombat.wheel.visible:
 		try_start_slam(grounded)
 	if is_slamming:

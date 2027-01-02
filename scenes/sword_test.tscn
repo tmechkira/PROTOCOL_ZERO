@@ -27,7 +27,7 @@ color = Color(0.25, 0.3, 0.38, 1)
 shape = SubResource("GroundShape")
 
 [node name="Player" parent="." instance=ExtResource("1")]
-position = Vector2(160, 540)
+position = Vector2(245, 540)
 
 [node name="Camera2D" type="Camera2D" parent="Player"]
 script = ExtResource("4")
@@ -66,6 +66,7 @@ position = Vector2(460, 540)
 
 
 [node name="Instructions" type="Label" parent="."]
-position = Vector2(350, 50)
-text = "SWORD: F, F, F = ground combo | SPACE + F = air slash
-DOWN + F in air = Super Down | Targets reset at zero HP"
+position = Vector2(350, 90)
+text = "SWORD   /   Click to slash   /   Click three times for a combo
+Hold LMB until gold, then release for a charged strike.
+Jump + click: air slash   /   Down + click in air: Super Down"

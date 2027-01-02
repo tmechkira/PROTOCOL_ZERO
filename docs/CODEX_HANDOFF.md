@@ -45,7 +45,7 @@ cartoon figure with dark hair/clothing, not that final design.
 - Independent Health component. Human HUD: five procedural hearts at top left;
   half-heart display, red/high, orange/medium, last-heart blink, dark empty outlines,
   per-damaged-heart shake. Health.depleted starts the player death sequence.
-- Normal sword: F, three ground hits (15/20/30), one air slash (18), combo buffer,
+- Sword: LMB release toward mouse or quick F, three ground hits (15/20/30), one air slash (18), combo buffer,
   active swing window, once per target per swing, wall occlusion, target knockback,
   white flash, floating numbers and local hit stop.
 - Pistol: Q cycles sword/pistol/rifle; continuous cursor aim; left mouse
@@ -141,7 +141,7 @@ The previous training ranges still use passive targets.
 | Ledge climb | Up/W or Space |
 | Ledge drop | Down/C/S |
 | Ledge jump away | Opposite direction + Space |
-| Sword | F when sword equipped |
+| Sword | Left click to slash, hold 0.8 s until gold and release for 60 base damage, F for quick slash. Down + click in air slams. |
 | Sword / pistol / rifle | Q cycles, or hold Tab and move to a sector |
 | Aim guns | Continuous cursor aim. Legs follow movement, upper body aims. Hold RMB for precision walking |
 | Shoot | Left mouse button |
@@ -180,7 +180,7 @@ optionally call `receive_knockback`. Filters: `sword_vulnerable`, `gun_vulnerabl
 damage targets use layer 2. Do not merge group semantics accidentally.
 
 Hit stop is local to player/sword and the struck target, not global time scaling.
-The sword cancels for incompatible movement states or when either gun is equipped.
+Charged strikes use the same wall checks and one hit per target, with extended reach and push. Weapon upgrades also increase charged damage. The sword cancels for incompatible movement states or when either gun is equipped.
 Gun recoil changes drawing only. GunCombat → Accuracy tunes stance spread, walk speed and RMB focus. Rifle bloom adds to stance spread.
 
 ## Assets and portability

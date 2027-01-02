@@ -78,4 +78,4 @@ player = NodePath("../Player")
 position = Vector2(350, 38)
 text = "Walk off to hang, W to climb. Jump across the gap to fight.
 Red warning: move away or jump before the line fills.
-Face the robot and tap F for sword strikes. Q / Tab: weapons"
+Click to slash or hold LMB to charge. Q / Tab: weapons"

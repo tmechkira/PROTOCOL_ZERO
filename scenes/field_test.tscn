@@ -344,7 +344,7 @@ position = Vector2(5960, 45)
 z_index = -2
 script = ExtResource("9")
 title = "02    /    WEAPONS"
-hint = "Tab to equip   /   F for sword"
+hint = "Sword: click or hold LMB"
 
 [node name="Sign11" type="Node2D" parent="Street"]
 position = Vector2(6490, 377)

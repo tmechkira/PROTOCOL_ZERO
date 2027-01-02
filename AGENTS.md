@@ -48,7 +48,8 @@ other projects. The user's latest instructions override older project notes.
   remain possible. Wall jumps and ledge grabs still restore dash charges.
 - Slam below `min_height` causes **zero damage and zero impact effects**.
 - Gun aiming is continuous toward the cursor. Q cycles sword/pistol/rifle,
-  left mouse fires, hold right mouse for precise aim and walking, R reloads. F is sword attack; down + F in air is Super Down.
+  left mouse fires, hold right mouse for precise aim and walking, R reloads. Sword uses LMB release for slash, hold to gold then release for charged strike.
+  F remains a quick slash. Down + LMB with sword or down + F in air triggers Super Down.
   K resets health in test scenes.
 
 ## Current stopping point

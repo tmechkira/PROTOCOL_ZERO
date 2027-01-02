@@ -70,6 +70,7 @@ var spread := 0.0
 var flash_remaining := 0.0
 var aim := Vector2.RIGHT
 var shots_fired := 0
+var wait_for_release := false
 @onready var player = get_parent()
 @onready var wheel = get_parent().get_node("HumanHUD/Root/WeaponWheel")
 @onready var ammo_label: Label = get_parent().get_node("HumanHUD/Root/Panel/Content/Ammo")
@@ -92,6 +93,8 @@ func update_weapon_selection() -> void:
 func equip_weapon(next: Weapon) -> void:
 	if next == weapon:
 		return
+	if not equipped and Input.is_action_pressed("shoot"):
+		wait_for_release = true
 	state.reload_remaining = 0.0
 	weapon = next
 	spread = 0.0
@@ -147,11 +150,13 @@ func _physics_process(delta: float) -> void:
 			state.ammo = capacity
 	if not Input.is_action_pressed("shoot") or not can_fire() or state.reload_remaining > 0.0 or state.ammo == 0:
 		spread = move_toward(spread, 0.0, rifle_spread_recovery * delta)
+	if not Input.is_action_pressed("shoot"):
+		wait_for_release = false
 	if equipped and not wheel.visible:
 		aim = direction_to_point(get_global_mouse_position())
 		if Input.is_action_just_pressed("reload"):
 			start_reload()
-		if Input.is_action_pressed("shoot"):
+		if not wait_for_release and Input.is_action_pressed("shoot"):
 			try_shoot()
 	update_counter()
 	queue_redraw()
@@ -206,7 +211,7 @@ func reset_gun() -> void:
 
 func update_counter() -> void:
 	if not equipped:
-		ammo_label.text = "SWORD  |  F: attack  |  TAB: wheel"
+		ammo_label.text = "SWORD  |  LMB: hit / hold to charge"
 		return
 	var title := "RIFLE" if is_rifle else "PISTOL"
 	var hint := "R: reload" if not is_focusing() else "FOCUS"

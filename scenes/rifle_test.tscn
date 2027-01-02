@@ -15,4 +15,4 @@ position = Vector2(354, 34)
 text = "Hold TAB and move the mouse to equip instantly
 RMB: precise aim     |     Hold left click: automatic fire     |     R: reload
 Try short bursts at the far target. Release to recover accuracy.
-Q cycles sword > pistol > rifle     |     F: sword attack"
+Q cycles sword > pistol > rifle     |     LMB: slash or hold to charge"

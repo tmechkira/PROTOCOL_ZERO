@@ -30,6 +30,7 @@ func _ready() -> void:
 
 func open(model: Node) -> void:
 	upgrades = model
+	upgrades.sword.cancel()
 	selected = upgrades.gun.weapon
 	hover = -1
 	show()

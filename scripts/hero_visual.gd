@@ -2,6 +2,7 @@ extends AnimatedSprite2D
 
 # Presentation only. Never writes to the player's velocity, position or shapes.
 @onready var player = get_parent()
+@onready var sword = player.get_node("SwordCombat")
 @onready var pose = player.get_node("GunPose")
 @onready var gun = player.get_node("GunCombat")
 
@@ -36,6 +37,10 @@ func update_visual() -> void:
 	var wall_side: int = player.wall_facing_side()
 	if wall_side != 0:
 		flip_h = wall_side < 0
+	elif sword.attacking:
+		flip_h = sword.direction < 0
+	elif sword.charging:
+		flip_h = sword.mouse_side() < 0
 	elif player.ladder or player.is_dashing or player.is_sliding:
 		flip_h = player.facing_direction < 0.0
 	elif not is_zero_approx(movement) and not player.is_dead and not player.is_ledge_hanging and not player.is_ledge_climbing:
@@ -71,5 +76,5 @@ func update_visual() -> void:
 	if pose.visible:
 		pose.modulate = modulate
 		pose.update_pose()
-	if player.get_node("SwordCombat").hit_stop_remaining > 0.0:
+	if sword.hit_stop_remaining > 0.0:
 		speed_scale = 0.0

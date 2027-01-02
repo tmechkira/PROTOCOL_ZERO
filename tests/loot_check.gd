@@ -105,7 +105,7 @@ func run() -> void:
 		p.position.y = level.respawn_y + 100
 		await ticks(4)
 		check(u.levels[weapon] == 3 and level.has_node("GroundRobot"), "Upgrade survives respawn")
-	check(sword.combo_damage == Vector3(24, 29, 39) and sword.air_damage == 27, "Ground and air sword bonuses")
+	check(sword.combo_damage == Vector3(24, 29, 39) and sword.air_damage == 27 and sword.charged_damage == 69, "Ground, air and charged sword bonuses")
 	check(gun.damage == 18 and gun.rifle_damage == 7 and gun.magazine_size == 12, "Only pistol damage increased")
 	check(gun.rifle.ammo == 45 and gun.rifle_magazine_size == 45, "Rifle capacity survives reset")
 	u.collect(Vector2i(8, 4))
