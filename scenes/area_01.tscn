@@ -1,4 +1,4 @@
-[gd_scene load_steps=56 format=3]
+[gd_scene load_steps=57 format=3]
 
 [ext_resource type="Script" path="res://scripts/test_level.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2"]
@@ -10,6 +10,8 @@
 [ext_resource type="Script" path="res://scripts/city_sky.gd" id="8"]
 [ext_resource type="Script" path="res://scripts/street_sign.gd" id="9"]
 [ext_resource type="Script" path="res://scripts/city_line.gd" id="10"]
+
+[ext_resource type="PackedScene" path="res://scenes/terminus_boss.tscn" id="11"]
 
 [sub_resource type="RectangleShape2D" id="WestGate"]
 size = Vector2(48, 1750)
@@ -828,11 +830,11 @@ script = ExtResource("9")
 title = "W   /   CLIMB"
 
 [node name="Sign19" type="Node2D" parent="Street"]
-position = Vector2(38050, 433)
+position = Vector2(37515, 382)
 z_index = -2
 script = ExtResource("9")
 title = "04    /    TERMINUS"
-hint = "End of Area 01"
+hint = "Move right to engage"
 
 [node name="Sign20" type="Node2D" parent="Street"]
 position = Vector2(20320, 270)
@@ -867,3 +869,8 @@ position = Vector2(35090, 433)
 z_index = -2
 script = ExtResource("9")
 title = "LAST PATROL"
+
+[node name="TerminusBoss" parent="." node_paths=PackedStringArray("player", "entrance_sign") instance=ExtResource("11")]
+position = Vector2(37300, 568)
+player = NodePath("../Player")
+entrance_sign = NodePath("../Street/Sign19")

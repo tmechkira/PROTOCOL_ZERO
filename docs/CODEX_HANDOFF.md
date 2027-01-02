@@ -1,6 +1,6 @@
 # Codex handoff — Protocol Zero
 
-Basic loot and upgrades tested. Area 01 implemented, awaiting player feedback.
+Basic loot and upgrades tested. Area 01 confirmed. Warden 01 awaits player feedback.
 Steps 18 and 19 remain unimplemented.
 Use `git log` and actual code as the current source of truth.
 
@@ -97,12 +97,17 @@ cartoon figure with dark hair/clothing, not that final design.
 - Area 01 (Ash Street) uses the existing player, camera, robot, checkpoint,
   upgrade station and level logic. The Windows launcher opens scenes/area_01.tscn.
   The 38,800 px route includes six patrol encounters with ten robots, checkpoints
-  at x=8310 and 22430, one workbench at 8540 and an empty arena starting at 37300.
+  at x=8310 and 22430, one workbench at 8540 and the Terminus boss arena starting at 37300.
   See [area_01.md](area_01.md). F5 still opens the original movement test.
+
+- Warden 01 shares health.gd and the four target groups covering all five attacks.
+  Area01/TerminusBoss exports combat and reward tuning. The boss test inherits
+  Area 01 with the player near the gate. Death resets an active encounter. Victory
+  awards salvage once, reopens the arena and pauses until Esc.
 
 ## Not implemented / next work
 
-Wait for feedback on `scenes/area_01.tscn`. No boss, inventory, crafting or disk saves.
+Wait for feedback on `scenes/boss_test.tscn`. No inventory, crafting or disk saves.
 
 Earlier requests were interrupted by later tasks:
 

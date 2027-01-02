@@ -156,23 +156,12 @@ func run() -> void:
 		if enemy.position.x >= 37300:
 			check(false, "Enemy in arena")
 	print("Traversal seconds: ", (Engine.get_physics_frames() - start) / 60.0)
-	Input.action_press("move_left")
-	await ticks(175)
-	Input.action_release("move_left")
-	for i in 45:
-		if p.is_ledge_hanging:
-			break
-		await ticks(1)
-	check(p.is_ledge_hanging, "Catch arena edge from above")
-	Input.action_press("slide")
-	await ticks(2)
-	Input.action_release("slide")
-	# A drop next to a vertical face goes through the normal wall slide.
-	for i in 210:
-		if p.position.x < 30000:
-			break
-		await ticks(1)
-	check(p.position.distance_to(level.active_checkpoint.position) < 2, "Drop returns to checkpoint two")
+	var boss = level.get_node("TerminusBoss")
+	check(boss.active() and not boss.get_node("Gate/Shape").disabled, "Terminus seals behind player")
+	p.take_damage(1000)
+	await ticks(ceili(p.respawn_delay * 60) + 5)
+	check(p.position.distance_to(level.active_checkpoint.position) < 2, "Death returns to checkpoint two")
+	check(not boss.active() and boss.get_node("Gate/Shape").disabled, "Arena reopens")
 	check(get_nodes_in_group("respawn_enemy").size() == 10, "Patrols reset once")
 	print("AREA 01 CHECK FAILURES: ", int(failed))
 	quit(int(failed))

@@ -1,0 +1,48 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/terminus_boss.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/health.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/boss_body.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/boss_display.gd" id="4"]
+
+[sub_resource type="RectangleShape2D" id="Armor"]
+size = Vector2(140, 130)
+
+[sub_resource type="RectangleShape2D" id="Gate"]
+size = Vector2(24, 1468)
+
+[node name="TerminusBoss" type="Node2D"]
+script = ExtResource("1")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("2")
+
+[node name="Gate" type="StaticBody2D" parent="." groups=["no_ledge_grab"]]
+position = Vector2(12, -734)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Gate"]
+shape = SubResource("Gate")
+disabled = true
+
+[node name="Body" type="Area2D" parent="." groups=["gun_vulnerable", "sword_vulnerable", "super_dash_vulnerable", "super_down_vulnerable"]]
+position = Vector2(1070, -65)
+z_index = -1
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+script = ExtResource("3")
+
+[node name="Shape" type="CollisionShape2D" parent="Body"]
+shape = SubResource("Armor")
+disabled = true
+
+[node name="HUD" type="CanvasLayer" parent="."]
+layer = 8
+
+[node name="Display" type="Control" parent="HUD"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("4")

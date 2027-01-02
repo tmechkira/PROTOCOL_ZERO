@@ -55,11 +55,11 @@ other projects. The user's latest instructions override older project notes.
 
 Pistol and rifle accepted. Hold Tab and move to equip instantly. Release to close.
 Step 20, Step 21 and basic loot/upgrades tested by the user. G opens the station.
-Select with mouse, G or Upgrade buys, Esc closes. Awaiting Area 01 retest.
+Select with mouse, G or Upgrade buys, Esc closes. Area 01 confirmed.
 Horizontal dash only. C slides, Down/S crouches on ground. One-second wall slide.
 Wall jumps lock travel until contact or landing. Hold toward a reachable top to jump over it.
 Movement takes priority over mouse facing. Physical A/D is Q/D on AZERTY.
-The final arena is intentionally empty. No boss has been added.
+Terminus contains Warden 01. Await user test of scenes/boss_test.tscn.
 Resources, upgrades and checkpoints last for the current run.
 Fire/electric swords and the pilotable robot/robot HUD are also NOT implemented.
 Do not interpret old plans or the user's phrase "keep robot HUD" as proof that
