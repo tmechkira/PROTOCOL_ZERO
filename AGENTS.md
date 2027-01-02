@@ -49,7 +49,7 @@ other projects. The user's latest instructions override older project notes.
 - Slam below `min_height` causes **zero damage and zero impact effects**.
 - Gun aiming is continuous toward the cursor. Q cycles sword/pistol/rifle,
   left mouse fires, hold right mouse for precise aim and walking, R reloads. Sword uses LMB release for slash, hold to gold then release for charged strike.
-  F remains a quick slash. Down + LMB with sword or down + F in air triggers Super Down.
+  Mouse sets the slash direction on release (left/right/up, down in air only). F remains a quick horizontal slash. Down + LMB with sword or down + F in air triggers Super Down.
   K resets health in test scenes.
 
 ## Current stopping point

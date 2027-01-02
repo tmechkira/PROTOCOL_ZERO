@@ -20,7 +20,9 @@ extends Node2D
 var charging := false
 var charge_elapsed := 0.0
 var charged := false
-var queued_side := 0.0
+var queued_axis := Vector2.ZERO
+var release_offset := Vector2.INF
+var strike_axis := Vector2.RIGHT
 var queued_charge := false
 var attacking := false
 var active := false
@@ -53,12 +55,26 @@ func mouse_side() -> float:
 	var dx := get_global_mouse_position().x - global_position.x
 	return signf(dx) if absf(dx) > 1 else player.facing_direction
 
-func request_strike(power: bool, side: float) -> void:
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.is_action_released("shoot"):
+		# Sample the release in player space, including the camera transform.
+		release_offset = get_global_transform_with_canvas().affine_inverse() * event.position
+
+func attack_axis(offset: Vector2) -> Vector2:
+	if absf(offset.y) > absf(offset.x):
+		if offset.y < 0:
+			return Vector2.UP
+		if not player.is_on_floor():
+			return Vector2.DOWN
+	var side: float = signf(offset.x) if absf(offset.x) > 1 else player.facing_direction
+	return Vector2(side, 0)
+
+func request_strike(power: bool, axis: Vector2) -> void:
 	if not attacking:
-		begin_swing(power, side)
+		begin_swing(power, axis)
 	elif not charged and not air_swing and combo_index < 3 and player.is_on_floor():
 		queued = true
-		queued_side = side
+		queued_axis = axis
 		queued_charge = power
 
 func handle_attack(delta: float) -> void:
@@ -68,7 +84,9 @@ func handle_attack(delta: float) -> void:
 	if charging:
 		if Input.is_action_just_released("shoot"):
 			charging = false
-			request_strike(charge_elapsed >= charge_time, mouse_side())
+			var offset := release_offset if release_offset.is_finite() else get_local_mouse_position()
+			request_strike(charge_elapsed >= charge_time, attack_axis(offset))
+			release_offset = Vector2.INF
 			charge_elapsed = 0.0
 		elif Input.is_action_pressed("shoot"):
 			charge_elapsed = minf(charge_time, charge_elapsed + delta)
@@ -79,7 +97,7 @@ func handle_attack(delta: float) -> void:
 			charge_elapsed = 0.0
 		queue_redraw()
 	elif Input.is_action_just_pressed("attack"):
-		request_strike(false, player.facing_direction)
+		request_strike(false, Vector2(player.facing_direction, 0))
 
 func _physics_process(delta: float) -> void:
 	var gun = player.get_node("GunCombat")
@@ -110,11 +128,11 @@ func _physics_process(delta: float) -> void:
 		charged = false
 		hit_shape.shape = normal_shape
 		if queued and player.is_on_floor():
-			begin_swing(queued_charge, queued_side)
+			begin_swing(queued_charge, queued_axis)
 		queued = false
 	queue_redraw()
 
-func begin_swing(power := false, side := 0.0) -> void:
+func begin_swing(power := false, axis := Vector2.ZERO) -> void:
 	air_swing = not player.is_on_floor()
 	if air_swing and air_used:
 		return
@@ -126,11 +144,15 @@ func begin_swing(power := false, side := 0.0) -> void:
 	charged = power
 	if charged:
 		combo_index = 0
-	direction = player.facing_direction if is_zero_approx(side) else side
+	strike_axis = axis
+	if axis == Vector2.ZERO or (axis == Vector2.DOWN and not air_swing):
+		strike_axis = Vector2(player.facing_direction, 0)
+	direction = player.facing_direction if strike_axis.x == 0 else strike_axis.x
 	var reach := charged_reach if charged else 1.0
 	power_shape.size = normal_shape.size * Vector2(reach, sqrt(reach))
 	hit_shape.shape = power_shape if charged else normal_shape
-	hitbox.position.x = direction * (12.0 + hit_shape.shape.size.x * 0.5)
+	hitbox.rotation = strike_axis.angle()
+	hitbox.position = strike_axis * (12.0 + hit_shape.shape.size.x * 0.5)
 	elapsed = 0.0
 	queued = false
 	active = false
@@ -159,12 +181,17 @@ func scan_hits() -> void:
 		var damage := charged_damage if charged else (air_damage if air_swing else combo_damage[combo_index - 1])
 		target.take_damage(maxf(damage, 0.0))
 		if target.has_method("receive_knockback"):
-			target.receive_knockback(Vector2(direction * knockback.x, knockback.y) * (charged_push if charged else 1.0))
+			var impulse := strike_axis * knockback.x
+			if strike_axis.y == 0:
+				impulse.y = knockback.y
+			target.receive_knockback(impulse * (charged_push if charged else 1.0))
 		if target.has_method("start_hit_stop"):
 			target.start_hit_stop(hit_stop_duration)
 		hit_stop_remaining = hit_stop_duration
 
 func cancel() -> void:
+	release_offset = Vector2.INF
+	queued_axis = Vector2.ZERO
 	if charged:
 		hit_shape.shape = normal_shape
 	charging = false
@@ -188,11 +215,12 @@ func _draw() -> void:
 	if charging:
 		var ratio := charge_elapsed / charge_time
 		var color := charged_color if ratio >= 1.0 else Color("66f6eb")
-		draw_rect(Rect2(-27,-51,54,9),Color("101824"))
-		draw_rect(Rect2(-25,-49,50*ratio,5),color)
-		var tip := Vector2(29 * mouse_side(),-37)
+		draw_rect(Rect2(-27,-61,54,9),Color("101824"))
+		draw_rect(Rect2(-25,-59,50*ratio,5),color)
+		var axis := attack_axis(get_local_mouse_position())
+		var tip := axis * 38 if axis.y != 0 else Vector2(29 * axis.x,-37)
 		if not attacking:
-			draw_line(Vector2(11 * mouse_side(),6),tip,color,4,true)
+			draw_line(axis * 11,tip,color,4,true)
 		if ratio >= 1.0:
 			draw_circle(tip,11,Color(charged_color,0.25))
 			for i in 4:
@@ -200,20 +228,37 @@ func _draw() -> void:
 	if not attacking:
 		return
 	var progress := clampf((elapsed - windup) / swing_time, 0.0, 1.0)
-	var angle := lerpf(-1.1, 1.1, progress)
-	if combo_index == 2:
-		angle = -angle
-	draw_set_transform(Vector2(8 * direction, 0), 0, Vector2(direction, 1))
-	var reach := 58.0 + (charged_reach - 1.0) * 60.0 if charged else 58.0
+	var vertical := strike_axis.y != 0
+	var sweep := -1.0 if combo_index == 2 else 1.0
+	var reach: float = hit_shape.shape.size.x + 4.0
+	var half_width: float = hit_shape.shape.size.y * 0.5
+	var arc := atan2(half_width, reach * 0.8)
+	var angle := lerpf(-arc, arc, progress) * sweep
+	if not active:
+		angle = (-1.1 if elapsed < windup else 1.1) * sweep
+	# The hit rectangle, blade and crescent share a local forward axis.
+	var mirror := direction if not vertical else -strike_axis.y * direction
+	draw_set_transform(strike_axis * 8, strike_axis.angle(), Vector2(1, mirror))
 	var tip := Vector2.from_angle(angle) * reach
-	var base := Vector2.from_angle(angle) * 12.0
+	var base := Vector2.from_angle(angle) * 12
+	var tint := charged_color if charged else slash_color
+	if active:
+		var span := arc * sweep
+		var trail := PackedVector2Array()
+		for i in 17:
+			var t := i / 16.0
+			var a := lerpf(-span, angle, t)
+			trail.append(Vector2.from_angle(a) * (reach - 12 * (1 - t)))
+		draw_polyline(trail, tint, 9 if charged else 5, true)
+		draw_arc(Vector2.ZERO, reach - 8, -arc, arc, 24, Color(tint,0.72), 4, true)
+		draw_arc(Vector2.ZERO, reach - 14, -arc * 0.8, arc * 0.8, 24, Color(tint,0.45), 2, true)
+		if vertical:
+			# Vertical cuts leave parallel streaks pointing up or down.
+			for side in [-1,1]:
+				var y: float = half_width * 0.64 * side
+				draw_line(Vector2(18,y), Vector2(reach-6,y), tint, 2, true)
 	if charged:
 		draw_line(base, tip, charged_color, 10.0, true)
 	draw_line(base, tip, Color("cbdce5"), 4.0, true)
-	draw_line(base - Vector2.from_angle(angle + PI / 2) * 6, base + Vector2.from_angle(angle + PI / 2) * 6, Color("596d80"), 3.0, true)
-	if active:
-		if charged:
-			draw_arc(Vector2.ZERO,reach,angle-1.3,angle,32,charged_color,12,true)
-			draw_arc(Vector2.ZERO,reach-12,angle-1.0,angle,24,Color.WHITE,3,true)
-		else:
-			draw_arc(Vector2.ZERO, 56.0, angle - 0.65, angle, 16, slash_color, 6.0, true)
+	var guard := Vector2.from_angle(angle).orthogonal() * 6
+	draw_line(base - guard, base + guard, Color("596d80"), 3.0, true)

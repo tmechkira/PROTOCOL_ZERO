@@ -28,7 +28,7 @@ Do not commit the generated `.godot/` folder.
 | `scenes/ledge_test.tscn` | Hang/climb/drop/jump-away, blocked ceiling rejection |
 | `scenes/vault_test.tscn` | 24/48 px obstacles auto-vault, 112 px wall blocked |
 | `scenes/super_dash_test.tscn` | Early/full E release, vulnerable versus immune old targets |
-| `scenes/sword_test.tscn` | Click combo, F shortcut, air slash, Down + click slam, charged release at gold, cancel by Tab or switching weapons |
+| `scenes/sword_test.tscn` | Click front/up/back in a combo, F for quick slash. Jump above rightmost target and click below for air cut. Down key + click slams. Hold to gold to charge. |
 | `scenes/pistol_test.tscn` | Q, mouse aim/fire, R reload, arbitrary angles, walls, shooting while moving |
 | `scenes/rifle_test.tscn` | Tab wheel or Q twice, hold fire, spread recovery, R reload, magazine retention, Q back to sword |
 | `scenes/enemy_test.tscn` | Watch patrol turn at the gap, jump across, dodge the red warning, check hearts and knockback. Restart with F6 after the robot dies. |
@@ -108,7 +108,7 @@ code alone is not proof of success. Require the expected PASS messages and no
 | `vault_check.gd` | `VAULT CHECK FAILURES: 0` |
 | `hero_visual_check.gd` | `HERO VISUAL CHECK FAILURES: 0` |
 | `human_hud_check.gd` | `HUMAN HUD CHECK FAILURES: 0` |
-| `sword_check.gd` | `SWORD CHECK FAILURES: 0` |
+| `sword_check.gd` | `SWORD CHECK FAILURES: 0`, directional combo 15/20/30, air down hit 18, no duplicate hits |
 | `aim_check.gd` | `AIM CHECK FAILURES: 0` |
 | `pistol_check.gd` | `PISTOL CHECK FAILURES: 0` |
 | `rifle_check.gd` | `RIFLE CHECK FAILURES: 0` |

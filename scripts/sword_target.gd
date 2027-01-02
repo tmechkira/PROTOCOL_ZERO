@@ -1,6 +1,7 @@
 extends CharacterBody2D
 
 @export var knockback_drag: float = 650.0
+@export var anchored := false
 @export var gravity: float = 1200.0
 @export var flash_duration: float = 0.12
 var total_damage := 0.0
@@ -14,6 +15,8 @@ var start_position: Vector2
 
 func _ready() -> void:
 	start_position = position
+	if anchored:
+		$Label.position.y = -155
 	update_label()
 
 func take_damage(amount: float) -> void:
@@ -27,7 +30,7 @@ func take_damage(amount: float) -> void:
 	var number := Label.new()
 	number.text = "%.0f" % amount
 	number.add_theme_font_size_override("font_size", 20)
-	number.position = global_position + Vector2(-10, -50)
+	number.position = global_position + (Vector2(34, -24) if anchored else Vector2(-10, -50))
 	number.z_index = 10
 	get_parent().add_child(number)
 	var tween := number.create_tween().set_parallel(true)
@@ -40,7 +43,8 @@ func take_damage(amount: float) -> void:
 	print("Sword target: damage=", amount, " hits=", hits_received)
 
 func receive_knockback(impulse: Vector2) -> void:
-	velocity = impulse
+	if not anchored:
+		velocity = impulse
 
 func start_hit_stop(duration: float) -> void:
 	hit_stop_remaining = maxf(hit_stop_remaining, duration)
@@ -55,8 +59,9 @@ func _physics_process(delta: float) -> void:
 	flash_remaining = maxf(0.0, flash_remaining - delta)
 	visual.color = Color.WHITE if flash_remaining > 0.0 else Color("dc8b46")
 	velocity.x = move_toward(velocity.x, 0.0, knockback_drag * delta)
-	velocity.y += gravity * delta
-	move_and_slide()
+	if not anchored:
+		velocity.y += gravity * delta
+		move_and_slide()
 	if respawn_remaining > 0.0:
 		respawn_remaining -= delta
 		if respawn_remaining <= 0.0:

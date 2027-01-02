@@ -45,7 +45,7 @@ cartoon figure with dark hair/clothing, not that final design.
 - Independent Health component. Human HUD: five procedural hearts at top left;
   half-heart display, red/high, orange/medium, last-heart blink, dark empty outlines,
   per-damaged-heart shake. Health.depleted starts the player death sequence.
-- Sword: LMB release toward mouse or quick F, three ground hits (15/20/30), one air slash (18), combo buffer,
+- Sword: LMB release selects left/right/up or airborne down. Buffered hits keep their own direction. F strikes horizontally toward facing. Three ground hits (15/20/30), one air slash (18), combo buffer,
   active swing window, once per target per swing, wall occlusion, target knockback,
   white flash, floating numbers and local hit stop.
 - Pistol: Q cycles sword/pistol/rifle; continuous cursor aim; left mouse
@@ -141,7 +141,7 @@ The previous training ranges still use passive targets.
 | Ledge climb | Up/W or Space |
 | Ledge drop | Down/C/S |
 | Ledge jump away | Opposite direction + Space |
-| Sword | Left click to slash, hold 0.8 s until gold and release for 60 base damage, F for quick slash. Down + click in air slams. |
+| Sword | Click toward a target (downward only in air), hold 0.8 s until gold and release for 60 base damage, F for quick slash. Down + click in air slams. |
 | Sword / pistol / rifle | Q cycles, or hold Tab and move to a sector |
 | Aim guns | Continuous cursor aim. Legs follow movement, upper body aims. Hold RMB for precision walking |
 | Shoot | Left mouse button |

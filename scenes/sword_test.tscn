@@ -65,8 +65,16 @@ position = Vector2(300, 540)
 position = Vector2(460, 540)
 
 
+[node name="OverheadTarget" parent="." instance=ExtResource("3")]
+position = Vector2(720, 454)
+anchored = true
+
+[node name="DropTarget" parent="." instance=ExtResource("3")]
+position = Vector2(954, 540)
+anchored = true
+
 [node name="Instructions" type="Label" parent="."]
 position = Vector2(350, 90)
-text = "SWORD   /   Click to slash   /   Click three times for a combo
-Hold LMB until gold, then release for a charged strike.
-Jump + click: air slash   /   Down + click in air: Super Down"
+text = "SWORD   /   Click toward a target   /   F for a quick strike
+Aim above the player or jump and click below for a down cut.
+Down key + click in air: Super Down   /   Hold to gold: charged strike"

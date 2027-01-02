@@ -102,16 +102,71 @@ func run_checks() -> void:
 	sword.reset_combat()
 	check(not sword.active and not sword.attacking and sword.hit_stop_remaining == 0, "Respawn/cancel clears sword state")
 	await frames(3)
+	await directional_checks(level)
 	await mouse_checks()
 	print("SWORD CHECK FAILURES: ", failures)
 	quit(0 if failures == 0 else 1)
 
-func click(pressed: bool) -> void:
+func click(pressed: bool, offset := Vector2.ZERO) -> void:
 	var event := InputEventMouseButton.new()
 	event.button_index = MOUSE_BUTTON_LEFT
+	event.position = root.get_final_transform() * p.get_global_transform_with_canvas() * (offset if offset != Vector2.ZERO else Vector2(sword.mouse_side() * 100,0))
 	event.pressed = pressed
 	Input.parse_input_event(event)
 	Input.flush_buffered_events()
+
+func slash(offset: Vector2) -> void:
+	click(true, offset)
+	await frames(2)
+	click(false, offset)
+	await frames(6)
+
+func preview(axis: String) -> void:
+	if DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("user://slash_" + axis + ".png")
+
+func directional_checks(level: Node) -> void:
+	var above = level.get_node("OverheadTarget")
+	var below = level.get_node("DropTarget")
+	var behind = level.get_node("ImmuneDummy")
+	var old: Vector2 = behind.position
+	var start: int = enemy.hits_received
+	p.position = Vector2(720,540)
+	p.velocity = Vector2.ZERO
+	p.facing_direction = 1
+	enemy.position = p.position + Vector2(60,0)
+	behind.position = p.position - Vector2(60,0)
+	enemy.velocity = Vector2.ZERO
+	await frames(3)
+	await slash(Vector2(120,10))
+	check(sword.strike_axis == Vector2.RIGHT and enemy.hits_received == start+1 and above.hits_received == 0 and behind.hits_received == 0, "Forward swing only hits front")
+	await preview("forward")
+	await slash(Vector2(-5,-150))
+	check(sword.queued and sword.queued_axis == Vector2.UP, "Buffer stores up direction")
+	await frames(18)
+	check(sword.strike_axis == Vector2.UP and above.total_damage == 20 and sword.hitbox.position.y < 0, "Overhead combo hits above for 20")
+	await preview("up")
+	await slash(Vector2(-160,12))
+	await frames(18)
+	check(sword.strike_axis == Vector2.LEFT and behind.total_damage == 30 and behind.velocity.x < 0, "Back swing hits behind for 30")
+	check(above.hits_received == 1 and enemy.hits_received == start+1, "Combo hits each intended target only once")
+	await preview("back")
+	await frames(34)
+	await slash(Vector2(8,180))
+	check(sword.strike_axis == Vector2.RIGHT and not p.is_slamming, "No downward strike on floor")
+	await frames(30)
+	p.position = Vector2(954,446)
+	p.velocity = Vector2.ZERO
+	await frames(2)
+	await slash(Vector2(0,120))
+	check(sword.strike_axis == Vector2.DOWN and sword.air_swing and not p.is_slamming, "Mouse down alone is an air cut")
+	check(below.total_damage == 18 and below.hits_received == 1 and sword.hit_stop_remaining > 0, "Down hit deals 18 with hit stop")
+	await preview("down")
+	await frames(40)
+	behind.position = old
+	behind.velocity = Vector2.ZERO
+	sword.reset_combat()
 
 func mouse_checks() -> void:
 	var gun = p.get_node("GunCombat")
