@@ -2,9 +2,20 @@ extends Node2D
 
 const BULLET = preload("res://scripts/pistol_bullet.gd")
 const RIFLE_TEXTURE = preload("res://art/hero/source/textures/packs/parts_pack_base/parts/hand_right/gun/fa_wp_main_gun_003.png")
-const RIFLE_OFFSET := Vector2(0, 9)
+const RIFLE_OFFSET := Vector2(0, 8)
+const PISTOL_OFFSET := Vector2(0, 6)
 const RIFLE_MUZZLE := 46.0
 enum Weapon { SWORD, PISTOL, RIFLE }
+
+@export_group("Accuracy")
+@export_range(40, 250) var walk_speed := 136.0
+@export_range(0, 15, 0.05, "degrees") var standing_spread := 0.45
+@export_range(0, 15, 0.05, "degrees") var walking_spread := 1.2
+@export_range(0, 15, 0.05, "degrees") var running_spread := 3.0
+@export_range(0, 20, 0.05, "degrees") var airborne_spread := 5.5
+@export_range(0, 10, 0.05, "degrees") var crouching_spread := 0.14
+@export_range(0, 1, 0.05) var focus_multiplier := 0.5
+@export_range(0, 1, 0.05) var crouch_recoil_multiplier := 0.55
 
 @export_group("Pistol")
 @export_range(0.0, 1000.0) var damage: float = 12.0
@@ -92,8 +103,32 @@ func equip_weapon(next: Weapon) -> void:
 func can_fire() -> bool:
 	return equipped and not player.ladder and not player.is_dead and not wheel.visible and not player.is_super_dashing and not player.is_slamming and not player.is_ledge_hanging and not player.is_ledge_climbing and not player.is_vaulting
 
-func get_aim_direction() -> Vector2:
-	return aim_direction(get_global_mouse_position() - global_position - (RIFLE_OFFSET if is_rifle else Vector2.ZERO))
+func is_focusing() -> bool:
+	return Input.is_action_pressed("precision_aim") and can_fire() and not player.is_dashing and not player.is_sliding
+
+func shot_spread() -> float:
+	var base := standing_spread
+	if not player.is_on_floor():
+		base = airborne_spread
+	elif player.is_sliding or player.is_dashing:
+		base = running_spread
+	elif player.is_low_profile:
+		base = crouching_spread
+	elif absf(player.velocity.x) > walk_speed + 0.1:
+		base = running_spread
+	elif absf(player.velocity.x) > 5:
+		base = walking_spread
+	var bloom := spread if is_rifle else 0.0
+	if player.is_low_profile and not player.is_sliding:
+		bloom *= crouch_recoil_multiplier
+	return (base + bloom) * (focus_multiplier if is_focusing() else 1.0)
+
+func pivot() -> Vector2:
+	var offset := RIFLE_OFFSET if is_rifle else PISTOL_OFFSET
+	return offset * 0.5 if player.is_low_profile else offset
+
+func direction_to_point(point: Vector2) -> Vector2:
+	return aim_direction(to_local(point) - pivot())
 
 func aim_direction(offset: Vector2) -> Vector2:
 	if offset.is_zero_approx():
@@ -113,7 +148,7 @@ func _physics_process(delta: float) -> void:
 	if not Input.is_action_pressed("shoot") or not can_fire() or state.reload_remaining > 0.0 or state.ammo == 0:
 		spread = move_toward(spread, 0.0, rifle_spread_recovery * delta)
 	if equipped and not wheel.visible:
-		aim = get_aim_direction()
+		aim = direction_to_point(get_global_mouse_position())
 		if Input.is_action_just_pressed("reload"):
 			start_reload()
 		if Input.is_action_pressed("shoot"):
@@ -133,9 +168,9 @@ func try_shoot() -> bool:
 	state.cooldown = 1.0 / (rifle_fire_rate if is_rifle else fire_rate)
 	flash_remaining = 0.06
 	var bullet = BULLET.new()
-	bullet.direction = aim
+	var cone := shot_spread()
+	var flight := aim.rotated(deg_to_rad(randf_range(-cone, cone)))
 	if is_rifle:
-		bullet.direction = aim.rotated(deg_to_rad(randf_range(-spread, spread)))
 		spread = minf(rifle_max_spread, spread + rifle_spread_per_shot)
 	bullet.speed = rifle_bullet_speed if is_rifle else bullet_speed
 	bullet.damage = rifle_damage if is_rifle else damage
@@ -145,14 +180,10 @@ func try_shoot() -> bool:
 	player.get_parent().add_child(bullet)
 	bullet.global_position = global_position
 	# Trace from the body to the muzzle too, so a nearby wall cannot be bypassed.
-	if is_rifle:
-		var flight: Vector2 = bullet.direction
-		var to_muzzle := RIFLE_OFFSET + aim * RIFLE_MUZZLE
-		bullet.direction = to_muzzle.normalized()
-		bullet.travel(to_muzzle.length())
-		bullet.direction = flight
-	else:
-		bullet.travel(28.0)
+	var to_muzzle := pivot() + aim * (RIFLE_MUZZLE if is_rifle else 32.0)
+	bullet.direction = to_muzzle.normalized()
+	bullet.travel(to_muzzle.length())
+	bullet.direction = flight
 	update_counter()
 	return true
 
@@ -178,25 +209,47 @@ func update_counter() -> void:
 		ammo_label.text = "SWORD  |  F: attack  |  TAB: wheel"
 		return
 	var title := "RIFLE" if is_rifle else "PISTOL"
-	var hint := "T: reload"
+	var hint := "R: reload" if not is_focusing() else "FOCUS"
 	if state.reload_remaining > 0.0:
 		hint = "RELOADING %.1fs" % state.reload_remaining
 	ammo_label.text = "%s  %d / %d  |  %s" % [title, state.ammo, capacity, hint]
 
 func _draw() -> void:
-	if not equipped or player.ladder:
+	if not can_fire():
 		return
 	var recoil := (rifle_recoil_distance if is_rifle else recoil_distance) * flash_remaining / 0.06
-	var muzzle := RIFLE_MUZZLE - 10.0 if is_rifle else 18.0
-	var origin := aim * (10.0 - recoil)
+	if player.is_low_profile and not player.is_sliding:
+		recoil *= crouch_recoil_multiplier
+	var offset := pivot()
+	var mirror := Vector2(1, -1 if aim.x < -0.001 else 1)
+	var muzzle := RIFLE_MUZZLE if is_rifle else 32.0
+	var grip := 14.0 - recoil
+	draw_set_transform(offset, aim.angle(), mirror)
+	var ink := Color("100e19")
+	# The elbow bends as recoil pulls the grip toward the shoulder.
+	var elbow := Vector2(grip * 0.4, 6 + recoil * 0.4)
+	var arm := PackedVector2Array([Vector2(-3,1), elbow, Vector2(grip,4)])
+	draw_polyline(arm, ink, 10, true)
+	draw_polyline(arm, Color("586080"), 6, true)
 	if is_rifle:
-		origin += RIFLE_OFFSET
-		draw_set_transform(origin, aim.angle(), Vector2(1, -1 if aim.x < -0.01 else 1))
-		draw_texture_rect_region(RIFLE_TEXTURE, Rect2(-10, -6, 46, 18), Rect2(9, 7, 93, 35))
+		draw_texture_rect_region(RIFLE_TEXTURE, Rect2(-recoil,-6,46,18), Rect2(9,7,93,35))
+		draw_circle(Vector2(26-recoil,6), 4.5, ink)
+		draw_circle(Vector2(26-recoil,6), 3, Color("dfae8c"))
 	else:
-		draw_set_transform(origin, aim.angle())
-		draw_rect(Rect2(0, -4, 18, 8), Color("8fa8b9"))
-		draw_rect(Rect2(2, 3, 6, 8), Color("405463"))
-	if flash_remaining > 0.0 and can_fire():
-		draw_set_transform(origin + aim * muzzle, aim.angle())
-		draw_colored_polygon(PackedVector2Array([Vector2.ZERO, Vector2(6, -6), Vector2(14, 0), Vector2(6, 6)]), rifle_effect_color if is_rifle else effect_color)
+		draw_rect(Rect2(grip-2,-5,21,10), ink)
+		draw_rect(Rect2(grip,-4,18,7), Color("8fa8b9"))
+		draw_rect(Rect2(grip+1,3,6,8), Color("405463"))
+		draw_rect(Rect2(grip+3,-4,10,2), Color("c6dce6"))
+		draw_rect(Rect2(grip+12,-6,3,2), Color("76fbe7"))
+	draw_circle(Vector2(grip,5),5,ink)
+	draw_circle(Vector2(grip,5),3.5,Color("dfae8c"))
+	if flash_remaining > 0.0:
+		draw_set_transform(offset + aim * (muzzle-recoil), aim.angle())
+		draw_colored_polygon(PackedVector2Array([Vector2.ZERO, Vector2(6,-6), Vector2(14,0), Vector2(6,6)]), rifle_effect_color if is_rifle else effect_color)
+	var cursor := to_local(get_global_mouse_position())
+	draw_set_transform(cursor)
+	var radius := clampf(6.0 + tan(deg_to_rad(shot_spread())) * cursor.distance_to(offset), 6, 64)
+	var tint := Color("65ffe5") if is_focusing() else Color("ffffffcb")
+	for side in [Vector2.LEFT, Vector2.UP, Vector2.RIGHT, Vector2.DOWN]:
+		draw_line(side * radius, side * (radius+6), ink, 4)
+		draw_line(side * radius, side * (radius+6), tint, 2)

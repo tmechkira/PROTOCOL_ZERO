@@ -68,7 +68,7 @@ func run() -> void:
 		for frame in 320:
 			if not is_instance_valid(bot):
 				break
-			gun.aim = (gun.to_local(bot.global_position) - gun.RIFLE_OFFSET).normalized()
+			gun.aim = gun.direction_to_point(bot.global_position)
 			if gun.state.ammo == 0:
 				gun.start_reload()
 			gun.try_shoot()

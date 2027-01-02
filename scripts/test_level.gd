@@ -44,7 +44,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			health.take_damage(health_test_amount)
 		KEY_J:
 			health.heal(health_test_amount)
-		KEY_R:
+		KEY_K:
 			health.reset_health()
 		_:
 			return

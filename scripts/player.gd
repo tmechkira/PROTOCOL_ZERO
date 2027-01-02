@@ -811,6 +811,8 @@ func spawn_slam_effects(point: Vector2, impact: Dictionary) -> void:
 
 func apply_horizontal_movement(direction: float, grounded: bool, delta: float) -> void:
 	var target_speed := direction * (low_clearance_speed if is_low_profile else run_speed)
+	if grounded and not is_low_profile and $GunCombat.is_focusing():
+		target_speed = direction * minf(run_speed, $GunCombat.walk_speed)
 	var acceleration := ground_acceleration if grounded else air_acceleration
 	var deceleration := ground_deceleration if grounded else air_deceleration
 	var braking := is_zero_approx(direction) or velocity.x * direction < 0.0

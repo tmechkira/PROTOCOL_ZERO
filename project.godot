@@ -88,7 +88,11 @@ switch_weapon={
 }
 reload={
 "deadzone": 0.2,
-"events": [Object(InputEventKey,"physical_keycode":84)]
+"events": [Object(InputEventKey,"physical_keycode":82)]
+}
+precision_aim={
+"deadzone": 0.2,
+"events": [Object(InputEventMouseButton,"button_index":2)]
 }
 shoot={
 "deadzone": 0.2,

@@ -67,5 +67,5 @@ position = Vector2(460, 540)
 
 [node name="Instructions" type="Label" parent="."]
 position = Vector2(350, 50)
-text = "Q: sword > pistol > rifle  |  Mouse: aim  |  Hold left click: fire  |  T: reload
+text = "Q: sword > pistol > rifle  |  RMB: precise aim  |  LMB: fire  |  R: reload
 A / D: run  |  Space: jump  |  Cycle back to sword and press F to attack"

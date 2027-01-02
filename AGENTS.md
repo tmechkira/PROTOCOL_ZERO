@@ -48,8 +48,8 @@ other projects. The user's latest instructions override older project notes.
   remain possible. Wall jumps and ledge grabs still restore dash charges.
 - Slam below `min_height` causes **zero damage and zero impact effects**.
 - Gun aiming is continuous toward the cursor. Q cycles sword/pistol/rifle,
-  left mouse fires, T reloads. F is sword attack; down + F in air is Super Down.
-  R is already a health-test reset key.
+  left mouse fires, hold right mouse for precise aim and walking, R reloads. F is sword attack; down + F in air is Super Down.
+  K resets health in test scenes.
 
 ## Current stopping point
 
@@ -58,7 +58,7 @@ Step 20, Step 21 and basic loot/upgrades tested by the user. G opens the station
 Select with mouse, G or Upgrade buys, Esc closes. Area 01 confirmed.
 Horizontal dash only. C slides, Down/S crouches on ground. One-second wall slide.
 Wall jumps lock travel until contact or landing. Hold toward a reachable top to jump over it.
-Movement takes priority over mouse facing. Physical A/D is Q/D on AZERTY.
+GunPose legs follow movement. Head, torso and weapon follow aim. Physical A/D is Q/D on AZERTY.
 Terminus contains Warden 01. Difficulty accepted. Appearance needs future revision.
 Bus ladder added. Await feedback on scenes/ladder_test.tscn.
 Resources, upgrades and checkpoints last for the current run.

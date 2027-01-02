@@ -358,7 +358,7 @@ position = Vector2(6850, 359)
 z_index = -2
 script = ExtResource("9")
 title = "PISTOL   /   RIFLE"
-hint = "Hold click to fire   /   T to reload"
+hint = "RMB aim   /   LMB fire   /   R reload"
 
 [node name="Sign13" type="Node2D" parent="Street"]
 position = Vector2(7410, 398)
@@ -372,7 +372,7 @@ position = Vector2(8050, 387)
 z_index = -2
 script = ExtResource("9")
 title = "HEALTH TEST"
-hint = "H hurts   /   J heals   /   R resets HP"
+hint = "H hurts   /   J heals   /   K resets HP"
 
 [node name="Sign15" type="Node2D" parent="Street"]
 position = Vector2(8750, 394)

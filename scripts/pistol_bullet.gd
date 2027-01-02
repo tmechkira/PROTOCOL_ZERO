@@ -41,6 +41,8 @@ func travel(distance: float) -> void:
 			target.receive_knockback(direction * 55.0)
 	var impact = IMPACT.new()
 	impact.tint = tint
+	if target is StaticBody2D:
+		impact.surface_normal = hit.normal
 	get_parent().add_child(impact)
 	impact.global_position = global_position
 	queue_free()

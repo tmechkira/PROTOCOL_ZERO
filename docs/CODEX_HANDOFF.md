@@ -49,13 +49,13 @@ cartoon figure with dark hair/clothing, not that final design.
   active swing window, once per target per swing, wall occlusion, target knockback,
   white flash, floating numbers and local hit stop.
 - Pistol: Q cycles sword/pistol/rifle; continuous cursor aim; left mouse
-  shoots/holds to repeat. 12 damage, 12-round magazine, 4 shots/s, 1.1 s reload on T.
+  shoots/holds to repeat. 12 damage, 12-round magazine, 4 shots/s, 1.1 s reload on R.
   Swept ray bullets stop on walls/enemies; code-drawn muzzle flash, visual recoil,
   impact sparks; ammo display below hearts. Unlimited reserve ammo for now.
   No shooting during super dash, slam, hanging, climb or vault. Running/jumping
   remain available. Switching weapons cancels a reload without refilling ammo.
 
-- Rifle: 7 damage, 30 rounds, 10 shots/s, T reloads in 1.8 s. Shares the pistol
+- Rifle: 7 damage, 30 rounds, 10 shots/s, R reloads in 1.8 s. Shares the pistol
   bullet, aim, hold-to-fire, HUD and movement restrictions. Independent magazines
   and cooldowns. Switching cancels reload. Spread grows with fire and recovers on
   release. Tune Player/GunCombat → Rifle. See [rifle.md](rifle.md).
@@ -143,15 +143,14 @@ The previous training ranges still use passive targets.
 | Ledge jump away | Opposite direction + Space |
 | Sword | F when sword equipped |
 | Sword / pistol / rifle | Q cycles, or hold Tab and move to a sector |
-| Aim guns | Continuous cursor aim. Movement wins for body facing, idle follows cursor |
+| Aim guns | Continuous cursor aim. Legs follow movement, upper body aims. Hold RMB for precision walking |
 | Shoot | Left mouse button |
-| Reload | T |
+| Reload | R |
 | Fusion station | G opens, click weapon, G confirms, Esc closes |
-| Health test | H damage 15, J heal 15, R full health |
+| Health test | H damage 15, J heal 15, K full health |
 
 Health test inputs are raw key handling in `test_level.gd`, not Input Map actions.
-They can be disabled with `health_test_controls`. Reserve R unless deliberately
-redesigning the test controls with the user.
+They can be disabled with `health_test_controls`.
 
 ## Architecture map
 
@@ -165,6 +164,7 @@ redesigning the test controls with the user.
 | `scripts/human_hud.gd`, `health_heart.gd` | HUD binding and procedural hearts |
 | `scripts/sword_combat.gd` | Combo timing, queries, target deduplication, sword drawing and local hit stop |
 | `scripts/sword_target.gd` | Passive CharacterBody2D target; health, knockback, flash, numbers, auto reset at zero |
+| `scripts/gun_pose.gd` | Independent animated legs, original chest and head parts in gun stance. Special traversal and sword use the full sprite. |
 | `scripts/gun_combat.gd` | Equip state, aim, ammo/reload/fire cooldown, gun/muzzle drawing, ammo label |
 | `scripts/pistol_bullet.gd`, `bullet_impact.gd` | Swept ray bullet and procedural impact particles |
 | `scripts/super_dash_hitbox.gd` | Actual-travel swept hitbox; per-dash target deduplication |
@@ -181,7 +181,7 @@ damage targets use layer 2. Do not merge group semantics accidentally.
 
 Hit stop is local to player/sword and the struck target, not global time scaling.
 The sword cancels for incompatible movement states or when either gun is equipped.
-Gun recoil changes drawing only, never player velocity.
+Gun recoil changes drawing only. GunCombat → Accuracy tunes stance spread, walk speed and RMB focus. Rifle bloom adds to stance spread.
 
 ## Assets and portability
 

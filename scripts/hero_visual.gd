@@ -2,6 +2,7 @@ extends AnimatedSprite2D
 
 # Presentation only. Never writes to the player's velocity, position or shapes.
 @onready var player = get_parent()
+@onready var pose = player.get_node("GunPose")
 @onready var gun = player.get_node("GunCombat")
 
 func _process(_delta: float) -> void:
@@ -62,5 +63,10 @@ func update_visual() -> void:
 		speed_scale = clampf(absf(player.velocity.x) / maxf(player.run_speed, 1.0), 0.4, 2.0)
 	elif state == &"vault":
 		speed_scale = sprite_frames.get_frame_count(state) / (sprite_frames.get_animation_speed(state) * maxf(player.vault_duration, 0.05))
+	pose.visible = gun.can_fire() and not player.is_dashing and not player.is_sliding and not player.is_wall_sliding
+	visible = not pose.visible
+	if pose.visible:
+		pose.modulate = modulate
+		pose.update_pose()
 	if player.get_node("SwordCombat").hit_stop_remaining > 0.0:
 		speed_scale = 0.0
