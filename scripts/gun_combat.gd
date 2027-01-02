@@ -73,7 +73,7 @@ var shots_fired := 0
 var wait_for_release := false
 @onready var player = get_parent()
 @onready var wheel = get_parent().get_node("HumanHUD/Root/WeaponWheel")
-@onready var ammo_label: Label = get_parent().get_node("HumanHUD/Root/Panel/Content/Ammo")
+@onready var ammo_label: Label = get_parent().get_node("HumanHUD/Root/Vitals/Ammo")
 
 func _ready() -> void:
 	wheel.weapon_selected.connect(equip_weapon)
@@ -211,13 +211,13 @@ func reset_gun() -> void:
 
 func update_counter() -> void:
 	if not equipped:
-		ammo_label.text = "SWORD  |  LMB: hit / hold to charge"
+		ammo_label.text = "SWORD"
 		return
 	var title := "RIFLE" if is_rifle else "PISTOL"
-	var hint := "R: reload" if not is_focusing() else "FOCUS"
+	var hint := "" if not is_focusing() else "FOCUS"
 	if state.reload_remaining > 0.0:
 		hint = "RELOADING %.1fs" % state.reload_remaining
-	ammo_label.text = "%s  %d / %d  |  %s" % [title, state.ammo, capacity, hint]
+	ammo_label.text = "%s  %d / %d" % [title, state.ammo, capacity] + ("   " + hint if hint else "")
 
 func _draw() -> void:
 	if not can_fire():

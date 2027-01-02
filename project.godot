@@ -17,6 +17,11 @@ environment/defaults/default_clear_color=Color(0.055, 0.07, 0.11, 1)
 
 [input]
 
+use_capsule={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":86)]
+}
+
 upgrade_weapon={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":71)]

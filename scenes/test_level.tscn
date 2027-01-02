@@ -1,5 +1,6 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/supply.tscn" id="supply"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="1"]
 [ext_resource type="Script" path="res://scripts/test_level.gd" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/parkour_test_area.tscn" id="3"]
@@ -157,3 +158,10 @@ offset_right = 1400.0
 offset_bottom = 530.0
 mouse_filter = 2
 text = "Wall jump practice ->"
+
+[node name="Capsule1" parent="." instance=ExtResource("supply")]
+position = Vector2(212, 550)
+
+[node name="Cell1" parent="." instance=ExtResource("supply")]
+position = Vector2(82, 550)
+kind = 1

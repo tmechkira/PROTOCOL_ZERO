@@ -7,11 +7,24 @@ const SLAM_WAVE = preload("res://scripts/slam_wave.gd")
 const CHARGE_INTERRUPTS := [
 	&"move_left", &"move_right", &"jump", &"dash", &"slide", &"crouch", &"climb",
 	&"super_down", &"combat_down", &"attack", &"shoot", &"precision_aim", &"reload",
-	&"switch_weapon", &"weapon_wheel", &"upgrade_weapon"
+	&"switch_weapon", &"weapon_wheel", &"upgrade_weapon", &"use_capsule"
 ]
 
 signal slam_impacted(height: float, damage: float, radius: float)
 signal respawned
+signal controlled_mech_changed(mech: Node)
+
+var controlled_mech: Node:
+	set(value):
+		if controlled_mech == value:
+			return
+		controlled_mech = value
+		controlled_mech_changed.emit(value)
+
+@export_group("Medical capsules")
+@export_range(1, 6) var capsule_capacity := 3
+@export_range(1, 1000) var capsule_healing := 30
+var capsules := 0
 
 @export_group("Respawn")
 @export_range(0.1, 10.0, 0.05) var respawn_delay := 1.5
@@ -195,6 +208,20 @@ var vault_saved_speed: float = 0.0
 @onready var super_hitbox = $SuperDashHitbox
 @onready var body_shape: CollisionShape2D = $CollisionShape2D
 @onready var body_visual: AnimatedSprite2D = $Visual
+
+
+func collect_capsules(amount: int) -> int:
+	var added := clampi(amount, 0, capsule_capacity - capsules)
+	capsules += added
+	return added
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not event.is_action_pressed("use_capsule") or is_dead or controlled_mech != null:
+		return
+	if capsules > 0 and not $GunCombat.wheel.visible and $Health.current_health < $Health.max_health:
+		capsules -= 1
+		$Health.heal(capsule_healing)
+		get_viewport().set_input_as_handled()
 
 
 func _ready() -> void:

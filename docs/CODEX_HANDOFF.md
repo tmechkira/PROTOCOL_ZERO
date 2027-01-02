@@ -42,16 +42,19 @@ cartoon figure with dark hair/clothing, not that final design.
 - Level boundaries, camera limits/follow, fall-below-level respawn.
 - AnimatedSprite2D hero. Existing rig motions baked to SpriteFrames; many parkour
   states reuse Jump/Run/Roll poses rather than dedicated animations.
-- Independent Health component. Human HUD: five procedural hearts at top left;
-  half-heart display, red/high, orange/medium, last-heart blink, dark empty outlines,
-  per-damaged-heart shake. Health.depleted starts the player death sequence.
+- Health.depleted starts death. HumanHUD uses an animated fixed-width health rail,
+  sword energy cells and medical capsules. The rail follows current/max health.
+  V uses a stored capsule for up to 30 HP. Full health preserves the capsule.
+  Walk over supplies to store up to three of each. Stocks survive respawn within the run.
+  Each charged swing spends one cell on start, even on a miss. An empty sword
+  still performs free normal attacks. E dash has its own independent cooldown.
 - Sword: LMB release selects left/right/up or airborne down. Buffered hits keep their own direction. F strikes horizontally toward facing. Three ground hits (15/20/30), one air slash (18), combo buffer,
   active swing window, once per target per swing, wall occlusion, target knockback,
   white flash, floating numbers and local hit stop.
 - Pistol: Q cycles sword/pistol/rifle; continuous cursor aim; left mouse
   shoots/holds to repeat. 12 damage, 12-round magazine, 4 shots/s, 1.1 s reload on R.
   Swept ray bullets stop on walls/enemies; code-drawn muzzle flash, visual recoil,
-  impact sparks; ammo display below hearts. Unlimited reserve ammo for now.
+  impact sparks; ammo display beside capsules. Unlimited reserve ammo for now.
   No shooting during super dash, slam, hanging, climb or vault. Running/jumping
   remain available. Switching weapons cancels a reload without refilling ammo.
 
@@ -118,9 +121,9 @@ Earlier requests were interrupted by later tasks:
 - Fire sword: burn over time, dedicated color, exported tuning, variant key.
 - Electric sword: brief stun and jump to one nearby enemy, dedicated color.
 - Pilotable robot: interact to enter/exit, move/jump, camera handover, separate
-  integrity, forced eject/disable at zero. Only human health/HUD was implemented.
-- Robot HUD: mechanical Energy Core Integrity, blue/orange/red, cracks/flicker.
-  **No robot or robot HUD exists in this checkout.**
+  integrity, forced eject/disable at zero.
+  Assign Player.controlled_mech on entry and clear on exit. The HUD automatically
+  reads its Health and Battery children (health.gd). Tested with a stand-in.
 
 Longer-term plans, not authorized to build automatically: colonies, farming,
 crafting, looting, cave digging, additional enemies, pilotable robots and unlockable abilities.
@@ -161,7 +164,7 @@ They can be disabled with `health_test_controls`.
 | `scripts/hero_visual.gd` | Reads movement states, plays SpriteFrames, flips sprite, pauses animation for sword hit stop |
 | `scripts/ground_robot.gd` | Enemy states, ledge checks, warning, attack and death |
 | `scripts/health.gd` | Independent health, `changed`, `depleted`, damage/heal/reset |
-| `scripts/human_hud.gd`, `health_heart.gd` | HUD binding and procedural hearts |
+| `scripts/human_hud.gd`, `vitals_display.gd` | HUD binding and procedural vitals |
 | `scripts/sword_combat.gd` | Combo timing, queries, target deduplication, sword drawing and local hit stop |
 | `scripts/sword_target.gd` | Passive CharacterBody2D target; health, knockback, flash, numbers, auto reset at zero |
 | `scripts/gun_pose.gd` | Independent animated legs, original chest and head parts in gun stance. Special traversal and sword use the full sprite. |
@@ -202,8 +205,9 @@ Gun recoil changes drawing only. GunCombat → Accuracy tunes stance spread, wal
 
 - Hero has no final hood/robot arm art. Sword is a procedural blade/slash over the
   existing sprite, not a newly baked dedicated attack animation.
-- Hearts round positive health upward to the nearest half-heart for display;
-  damage values remain exact. With 100 HP, half a heart is 10 HP; H still deals 15.
+- HumanHUD/Root/Vitals accepts set_indicator(kind, fraction, relevant) for shield,
+  stamina, oxygen and temperature. set_status(id, texture) adds an effect, null clears it.
+  The corresponding gameplay systems are pending.
 - Training target labels may overlap floating numbers briefly; targets auto reset
   after zero health rather than being removed permanently.
 - Burn and stun exports do not yet exist: don't claim those variants work.

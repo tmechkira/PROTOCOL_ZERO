@@ -31,11 +31,11 @@ Do not commit the generated `.godot/` folder.
 | `scenes/sword_test.tscn` | Click front/up/back in a combo, F for quick slash. Jump above rightmost target and click below for air cut. Down key + click slams. Hold to gold to charge. |
 | `scenes/pistol_test.tscn` | Q, mouse aim/fire, R reload, arbitrary angles, walls, shooting while moving |
 | `scenes/rifle_test.tscn` | Tab wheel or Q twice, hold fire, spread recovery, R reload, magazine retention, Q back to sword |
-| `scenes/enemy_test.tscn` | Watch patrol turn at the gap, jump across, dodge the red warning, check hearts and knockback. Restart with F6 after the robot dies. |
-| `scenes/death_test.tscn` | Cross the gap and touch the beacon. Lose all HP, check input lock, full hearts, blinking, enemy reset, then drop into the gap to test immediate return. |
+| `scenes/enemy_test.tscn` | Watch patrol turn at the gap, jump across, dodge the red warning, check health and knockback. Restart with F6 after the robot dies. |
+| `scenes/death_test.tscn` | Cross the gap and touch the beacon. Lose all HP, check input lock, full health, blinking, enemy reset, then drop into the gap to test immediate return. |
 | `scenes/loot_test.tscn` | Kill robot, collect parts on foot, press G at station, choose a weapon, click Upgrade, close with Esc. Check costs, level cap and retained upgrades after falling. |
 | `scenes/boss_test.tscn` | Move right to seal the gate. Dodge the charge and four shots, leave the slam zone. Verify faster phase II, retry after death, reward and Esc. |
-| `scenes/field_test.tscn` | Run_Field_Test.bat opens the combined course. Test movement, H/J/K health, weapon damage, salvage, upgrades and Warden. |
+| `scenes/field_test.tscn` | Run_Field_Test.bat opens the combined course. Press H twice, collect green capsule and press V. Release three gold sword strikes, verify a fourth is normal, then walk over a cyan cell and retry. Test movement, H/J/K health, weapon damage, salvage, upgrades and Warden. |
 | `scenes/area_01.tscn` | Reach Terminus, check both beacons, G station and escalating patrols. Health debug keys are disabled here. |
 
 Run the short integrated course separately and require `FIELD TEST CHECK FAILURES: 0`.
@@ -62,7 +62,7 @@ slam and victory previews under `user://`. Require `BOSS CHECK FAILURES: 0`.
 Require `AREA 01 CHECK FAILURES: 0` and all traversal checks. The input replay
 runs past enemies without stopping to fight. The route ends with a sealed arena and a death returning to checkpoint two. It measures traversal, not first-play duration.
 
-All scenes use the same player resource. Hearts and ammo are in a CanvasLayer at
+All scenes use the same player resource. Vitals and ammo are in a CanvasLayer at
 top left. H/J/K health testing is enabled in the test scenes and disabled in Area 01.
 
 ## Committed automated tests
@@ -120,7 +120,7 @@ code alone is not proof of success. Require the expected PASS messages and no
 Graphical verification (omit `--headless`) is required for visual effects:
 
 ```powershell
-& $godotExe --path . --script res://tests/human_hud_check.gd --quit-after 600
+& $godotExe --path . --script res://tests/human_hud_check.gd --quit-after 1100
 & $godotExe --path . --script res://tests/pistol_check.gd --quit-after 1000
 & $godotExe --path . --script res://tests/rifle_check.gd --quit-after 1000
 & $godotExe --path . --script res://tests/weapon_wheel_check.gd --quit-after 600

@@ -54,7 +54,7 @@ func run() -> void:
 			break
 		await physics_frame
 	check(p.is_dead and health.current_health == 0 and visual.animation == &"death", "Robot causes depletion and death animation")
-	check(hud.hearts[0].fill_amount == 0 and hud.value_label.text == "0 / 100", "HUD shows empty health")
+	check(hud.display.hp == 0, "HUD shows empty health")
 	var at: Vector2 = p.position
 	var actions := ["jump","move_left","dash","attack","shoot","reload","switch_weapon","weapon_wheel","super_dash"]
 	for action in actions:
@@ -71,7 +71,7 @@ func run() -> void:
 	check(p.is_dead, "No early respawn")
 	await ticks(8)
 	check(not p.is_dead and p.position.distance_to(checkpoint.position) < 1 and health.current_health == health.max_health, "Full health at last checkpoint")
-	check(hud.hearts[4].fill_amount == 1 and hud.value_label.text == "100 / 100", "HUD full after respawn")
+	check(hud.display.hp == 1, "HUD full after respawn")
 	check(not gun.equipped and gun.pistol.ammo == 12 and gun.rifle.ammo == 30 and gun.rifle.reload_remaining == 0, "Sword equipped, both magazines restored")
 	check(not is_instance_valid(bot), "Previous robot replaced")
 	bot = level.get_node("GroundRobot")

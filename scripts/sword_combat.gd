@@ -11,6 +11,9 @@ extends Node2D
 @export var slash_color: Color = Color(0.8, 0.94, 1.0, 0.85)
 
 @export_group("Charged Strike")
+@export_range(1, 12) var cell_capacity := 3
+@onready var cells: int = cell_capacity
+
 @export_range(0.2, 4.0, 0.05) var charge_time := 0.8
 @export_range(1, 500) var charged_damage := 60.0
 @export_range(1, 2.5, 0.05) var charged_reach := 1.5
@@ -41,6 +44,11 @@ var hit_targets: Dictionary = {}
 
 @onready var normal_shape: RectangleShape2D = hit_shape.shape
 var power_shape := RectangleShape2D.new()
+
+func collect_cells(amount: int) -> int:
+	var added := clampi(amount, 0, cell_capacity - cells)
+	cells += added
+	return added
 
 func consume_hit_stop(delta: float) -> bool:
 	if hit_stop_remaining <= 0.0:
@@ -89,6 +97,8 @@ func handle_attack(delta: float) -> void:
 			release_offset = Vector2.INF
 			charge_elapsed = 0.0
 		elif Input.is_action_pressed("shoot"):
+			if cells == 0:
+				return
 			charge_elapsed = minf(charge_time, charge_elapsed + delta)
 			if is_equal_approx(charge_elapsed, charge_time):
 				charge_elapsed = charge_time
@@ -141,8 +151,9 @@ func begin_swing(power := false, axis := Vector2.ZERO) -> void:
 		combo_index = 0
 	else:
 		combo_index = combo_index + 1 if combo_remaining > 0.0 and combo_index < 3 else 1
-	charged = power
+	charged = power and cells > 0
 	if charged:
+		cells -= 1
 		combo_index = 0
 	strike_axis = axis
 	if axis == Vector2.ZERO or (axis == Vector2.DOWN and not air_swing):
@@ -212,7 +223,7 @@ func reset_combat() -> void:
 	combo_index = 0
 
 func _draw() -> void:
-	if charging:
+	if charging and cells > 0:
 		var ratio := charge_elapsed / charge_time
 		var color := charged_color if ratio >= 1.0 else Color("66f6eb")
 		var axis := attack_axis(get_local_mouse_position())

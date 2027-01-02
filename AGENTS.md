@@ -42,7 +42,7 @@ other projects. The user's latest instructions override older project notes.
 
 ## Rules that supersede earlier requests
 
-- Human HUD is **five code-drawn hearts at top left**, not a bottom segmented bar.
+- Human HUD uses compact mechanical health and sword cell rails at top left. V uses a medical capsule.
 - Wall contact, wall jumps and ledge grabs consume the air jump. They must not
   restore double jump. Normal air jumps return on landing; alternating wall jumps
   remain possible. Wall jumps and ledge grabs still restore dash charges.
@@ -63,6 +63,6 @@ GunPose legs follow movement. Head and torso follow aim except during parkour. F
 Terminus contains Warden 01. Difficulty accepted. Appearance needs future revision.
 Bus ladder added. Await feedback on scenes/ladder_test.tscn.
 Resources, upgrades and checkpoints last for the current run.
-Fire/electric swords and the pilotable robot/robot HUD are also NOT implemented.
+Fire/electric swords and mech piloting remain pending. Mech HUD binding is tested with a stand-in.
 Do not interpret old plans or the user's phrase "keep robot HUD" as proof that
 robot code exists. Confirm actual repository contents.

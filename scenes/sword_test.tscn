@@ -1,5 +1,6 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/supply.tscn" id="supply"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="1"]
 [ext_resource type="Script" path="res://scripts/test_level.gd" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/sword_target.tscn" id="3"]
@@ -78,3 +79,10 @@ position = Vector2(350, 90)
 text = "SWORD   /   Click toward a target   /   F for a quick strike
 Aim above the player or jump and click below for a down cut.
 Down key + click in air: Super Down   /   Hold to gold: charged strike"
+
+[node name="Capsule1" parent="." instance=ExtResource("supply")]
+position = Vector2(560, 550)
+
+[node name="Cell1" parent="." instance=ExtResource("supply")]
+position = Vector2(635, 550)
+kind = 1
