@@ -23,7 +23,7 @@ Do not commit the generated `.godot/` folder.
 | Scene | What to check |
 |---|---|
 | `scenes/test_level.tscn` | Tap Q/D on AZERTY to walk, hold past 0.25 s to run, reverse at speed, release to brake. X cycles weapons. Full movement course, tunnel, slam platforms, pillars, camera limits and respawn |
-| `scenes/wall_jump_test.tscn` | Alternate walls with pistol and rifle aimed backward. Face the destination, then the contacted wall. No extra air jump after wall contact. |
+| `scenes/wall_jump_test.tscn` | Alternate walls with pistol and rifle aimed backward. Steer back when the third kick clears the opposite pillar. Test both outer faces for free steering after the push. Face the destination, then the contacted wall. No extra air jump after wall contact. |
 | `scenes/ladder_test.tscn` | Hold Up, release midway, continue to roof, Down to descend, direction + Space to detach. |
 | `scenes/ledge_test.tscn` | Hang/climb/drop/jump-away, blocked ceiling rejection |
 | `scenes/vault_test.tscn` | 24/48 px obstacles auto-vault, 112 px wall blocked |
@@ -102,7 +102,7 @@ code alone is not proof of success. Require the expected PASS messages and no
 | Test | Expected evidence |
 |---|---|
 | `super_dash_check.gd` | `SUPER DASH CHECK FAILURES: 0` including full-charge interruptions and simultaneous jump/release |
-| `wall_jump_no_air_check.gd` | Three alternating jumps pass; same-wall spam blocked; extra air jump blocked; landing restores normal double jump, reachable top, one second wall slide, crouch and horizontal dash |
+| `wall_jump_no_air_check.gd` | Two locked crossings, free reversal above the pillar and outside both walls; same-wall spam blocked; extra air jump blocked; landing restores normal double jump, reachable top, one second wall slide, crouch and horizontal dash |
 | `ladder_check.gd` | `LADDER CHECK FAILURES: 0` |
 | `ledge_check.gd` | `LEDGE CHECK FAILURES: 0` |
 | `vault_check.gd` | `VAULT CHECK FAILURES: 0` |

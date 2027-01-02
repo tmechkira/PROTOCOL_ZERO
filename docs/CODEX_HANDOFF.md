@@ -30,7 +30,7 @@ cartoon figure with dark hair/clothing, not that final design.
   `min_height`, no damage, shockwave, dust or shake. S remains the original shortcut;
   down + F in air also invokes it. Camera shake respects level bounds.
 - One-second wall slide. A jump into a reachable lip rises along the wall.
-  A jump away locks movement and the visible facing toward the destination wall. Wall contact faces the current wall, even with a gun aimed behind. Landing restores normal gun posing. No same-wall spam,
+  A wall kick sweeps the player shape along its predicted arc. A reachable opposite wall locks movement and facing toward it. Kicks into open air or above a pillar allow steering after the initial 0.15 s push. Wall contact faces the current wall, even with a gun aimed behind. Landing restores normal gun posing. No same-wall spam,
   alternating walls remain climbable. **Air jump is consumed at wall contact**.
 - Falling ledge grab with RayCast2D and body/path clearance. Catch Walk Off
   catches a straight corner behind the player after the late jump window.

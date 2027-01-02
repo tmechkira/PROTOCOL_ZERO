@@ -70,6 +70,8 @@ var released_run_side := 0.0
 @export_range(1.0, 1000.0) var wall_jump_force_x: float = 360.0
 @export_range(1.0, 1500.0) var wall_jump_force_y: float = 560.0
 @export_range(0.0, 0.5) var wall_jump_input_lock: float = 0.15
+## Braking when steering back after a wall kick into open space.
+@export_range(100.0, 6000.0) var wall_turn_brake := 3200.0
 
 @export_group("Ladder")
 @export_range(40, 420) var ladder_speed := 145.0
@@ -877,6 +879,8 @@ func apply_horizontal_movement(direction: float, grounded: bool, delta: float) -
 			velocity.x = -velocity.x
 	var gain := acceleration if grounded else air_acceleration
 	var brake := deceleration if grounded else air_deceleration
+	if not grounded and wall_flight == 0 and last_wall_jump_side != 0 and direction * last_wall_jump_side > 0.0 and velocity.x * direction < 0.0:
+		brake = wall_turn_brake
 	var braking := is_zero_approx(direction) or velocity.x * direction < 0.0
 	braking = braking or absf(velocity.x) > absf(target_speed)
 	velocity.x = move_toward(velocity.x, target_speed, (brake if braking else gain) * delta)
@@ -1146,6 +1150,29 @@ func can_jump_over_wall(ray: RayCast2D, side: int) -> bool:
 	return not hit.is_empty() and hit.collider == ray.get_collider() and hit.normal.y < -0.99 and not unsafe_ledge(hit.collider, hit.position, side)
 
 
+# Sweep the real player shape along the kick arc once, without moving the player.
+# A floor, ceiling or a pillar cleared from above is not a destination wall.
+func has_opposite_wall(side: int) -> bool:
+	var dt := 1.0 / Engine.physics_ticks_per_second
+	var pose := global_transform
+	var speed := Vector2(side * wall_jump_force_x, -wall_jump_force_y)
+	var hit := KinematicCollision2D.new()
+	var lock := wall_jump_input_lock
+	var horizon := minf(2.0, 2.0 * wall_jump_force_y / gravity + 0.2)
+	for tick in ceili(horizon / dt):
+		var motion := speed * dt
+		if test_move(pose, motion, hit, safe_margin):
+			return hit.get_normal().x * side < -0.9
+		pose.origin += motion
+		lock -= dt
+		if lock <= 0.0:
+			var rate := air_deceleration if absf(speed.x) > run_speed else air_acceleration
+			speed.x = move_toward(speed.x, side * run_speed, rate * dt)
+		var pull := gravity if speed.y < 0.0 else gravity * fall_gravity_multiplier
+		speed.y = minf(speed.y + pull * dt, max_fall_speed)
+	return false
+
+
 func try_wall_jump() -> void:
 	var side := wall_contact_side
 	if side == 0:
@@ -1162,7 +1189,7 @@ func try_wall_jump() -> void:
 	last_wall_jump_id = wall_id
 	cancel_super_charge()
 	var over := can_jump_over_wall(ray, side)
-	wall_flight = 0 if over else -side
+	wall_flight = -side if not over and has_opposite_wall(-side) else 0
 	facing_direction = side if over else -side
 	dashes_used = 0
 	dash_cooldown_remaining = 0.0

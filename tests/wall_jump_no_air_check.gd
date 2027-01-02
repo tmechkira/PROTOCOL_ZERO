@@ -46,10 +46,14 @@ func run_checks() -> void:
 		Input.action_release("move_right" if side == -1 else "move_left")
 		Input.action_press("move_left" if side == -1 else "move_right")
 		await frames(18)
-		assert(p.wall_flight == -side and p.move_axis() == -side, "Reverse input interrupted flight")
-		check_wall_pose(-side)
-		assert(p.velocity.x * -side > 0, "Input lock failed")
-		if index < 2:
+		if index == 2:
+			# The third kick clears the pillar, so its top must not lock steering.
+			assert(p.wall_flight == 0 and p.move_axis() == side and p.velocity.x * side > 0, "Cannot reverse above pillar")
+			print("PASS free steering above opposite pillar")
+		else:
+			assert(p.wall_flight == -side and p.move_axis() == -side, "Reverse input interrupted flight")
+			check_wall_pose(-side)
+			assert(p.velocity.x * -side > 0, "Input lock failed")
 			for i in range(120):
 				await frames(1)
 				if p.is_wall_sliding:
@@ -150,4 +154,25 @@ func run_checks() -> void:
 	await frames(2)
 	assert(p.is_dashing and p.dash_direction == Vector2.RIGHT)
 	print("PASS crouch, crawl, stand and horizontal dash with up held")
+	Input.action_release("dash")
+	Input.action_release("climb")
+	Input.action_release("move_right")
+	for side in [-1, 1]:
+		p.reset_jump_state()
+		# Exterior pillar faces have no opposite wall within the kick arc.
+		p.position = Vector2(384 if side == 1 else 696, 380)
+		p.velocity = Vector2(0, 80)
+		await frames(3)
+		assert(p.wall_contact_side == side, "Missing exterior contact")
+		Input.action_press("jump")
+		await frames(1)
+		Input.action_release("jump")
+		assert(p.wall_flight == 0 and p.velocity.x * side < 0, "Open kick must push off without a full lock")
+		var back := "move_right" if side == 1 else "move_left"
+		Input.action_press(back)
+		await frames(18)
+		assert(p.velocity.x * side > 0 and not p.is_on_floor(), "Cannot steer back in open space")
+		assert(p.jumps_used == p.max_air_jumps + 1, "Free steering restored an air jump")
+		Input.action_release(back)
+	print("PASS both open walls allow mid-air reversal")
 	quit()

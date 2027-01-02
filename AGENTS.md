@@ -58,7 +58,7 @@ Pistol and rifle accepted. Hold Tab and move to equip instantly. Release to clos
 Step 20, Step 21 and basic loot/upgrades tested by the user. G opens the station.
 Select with mouse, G or Upgrade buys, Esc closes. Area 01 confirmed.
 Horizontal dash only. C slides, Down/S crouches on ground. One-second wall slide.
-Wall jumps lock travel until contact or landing. Hold toward a reachable top to jump over it.
+Wall jumps lock travel only toward a reachable opposite wall. Open kicks allow steering after the initial push. Hold toward a reachable top to jump over it.
 GunPose legs follow movement. Head and torso follow aim except during parkour. Face the destination wall during wall jumps and the contacted wall on arrival. Physical A/D is Q/D on AZERTY.
 Terminus contains Warden 01. Difficulty accepted. Appearance needs future revision.
 Bus ladder added. Await feedback on scenes/ladder_test.tscn.
