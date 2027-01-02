@@ -1,0 +1,11 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/area_01.tscn" id="1"]
+
+[node name="LadderTest" instance=ExtResource("1")]
+
+[node name="Player" parent="." index="2"]
+position = Vector2(1816, 540)
+
+[node name="Patrol1" parent="." index="3"]
+position = Vector2(460, 544)

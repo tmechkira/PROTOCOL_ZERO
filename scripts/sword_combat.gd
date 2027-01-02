@@ -32,7 +32,7 @@ func consume_hit_stop(delta: float) -> bool:
 	return true
 
 func incompatible() -> bool:
-	return player.is_slamming or player.is_dashing or player.is_super_dashing or player.is_super_charging or player.is_low_profile or player.is_vaulting or player.is_ledge_hanging or player.is_ledge_climbing
+	return is_instance_valid(player.ladder) or player.is_slamming or player.is_dashing or player.is_super_dashing or player.is_super_charging or player.is_low_profile or player.is_vaulting or player.is_ledge_hanging or player.is_ledge_climbing
 
 func _physics_process(delta: float) -> void:
 	var gun = player.get_node("GunCombat")

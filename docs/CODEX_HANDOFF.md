@@ -1,6 +1,6 @@
 # Codex handoff — Protocol Zero
 
-Basic loot and upgrades tested. Area 01 confirmed. Warden 01 awaits player feedback.
+Basic loot and upgrades tested. Area 01 confirmed. Warden difficulty acceptable. Visual redesign pending. Bus ladder awaits player testing.
 Steps 18 and 19 remain unimplemented.
 Use `git log` and actual code as the current source of truth.
 
@@ -107,7 +107,7 @@ cartoon figure with dark hair/clothing, not that final design.
 
 ## Not implemented / next work
 
-Wait for feedback on `scenes/boss_test.tscn`. No inventory, crafting or disk saves.
+Wait for feedback on `scenes/ladder_test.tscn`. No inventory, crafting or disk saves.
 
 Earlier requests were interrupted by later tasks:
 
@@ -133,6 +133,7 @@ The previous training ranges still use passive targets.
 | Slide | C while running |
 | Crouch | Hold Down or S on floor, move to crawl |
 | Super Down | S in air, or down/S + F in air |
+| Ladder | Up to attach, Down/S to descend from edge, release to hold, Space jumps away. Blocks attacks and dash. |
 | Ledge climb | Up/W or Space |
 | Ledge drop | Down/C/S |
 | Ledge jump away | Opposite direction + Space |

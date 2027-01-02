@@ -24,6 +24,7 @@ Do not commit the generated `.godot/` folder.
 |---|---|
 | `scenes/test_level.tscn` | Full movement course, tunnel, slam platforms, pillars, camera limits and respawn |
 | `scenes/wall_jump_test.tscn` | Alternating pillar wall jumps, no extra air jump after wall contact |
+| `scenes/ladder_test.tscn` | Hold Up, release midway, continue to roof, Down to descend, direction + Space to detach. |
 | `scenes/ledge_test.tscn` | Hang/climb/drop/jump-away, blocked ceiling rejection |
 | `scenes/vault_test.tscn` | 24/48 px obstacles auto-vault, 112 px wall blocked |
 | `scenes/super_dash_test.tscn` | Early/full E release, vulnerable versus immune old targets |
@@ -63,6 +64,7 @@ documentation/UI change. For movement/combat integration changes, use the broade
 ```powershell
 $checks = @(
     'wall_jump_no_air_check',
+    'ladder_check',
     'ledge_check',
     'vault_check',
     'hero_visual_check',
@@ -89,6 +91,7 @@ code alone is not proof of success. Require the expected PASS messages and no
 | Test | Expected evidence |
 |---|---|
 | `wall_jump_no_air_check.gd` | Three alternating jumps pass; same-wall spam blocked; extra air jump blocked; landing restores normal double jump, reachable top, one second wall slide, crouch and horizontal dash |
+| `ladder_check.gd` | `LADDER CHECK FAILURES: 0` |
 | `ledge_check.gd` | `LEDGE CHECK FAILURES: 0` |
 | `vault_check.gd` | `VAULT CHECK FAILURES: 0` |
 | `hero_visual_check.gd` | `HERO VISUAL CHECK FAILURES: 0` |

@@ -90,7 +90,7 @@ func equip_weapon(next: Weapon) -> void:
 	queue_redraw()
 
 func can_fire() -> bool:
-	return equipped and not player.is_dead and not wheel.visible and not player.is_super_dashing and not player.is_slamming and not player.is_ledge_hanging and not player.is_ledge_climbing and not player.is_vaulting
+	return equipped and not player.ladder and not player.is_dead and not wheel.visible and not player.is_super_dashing and not player.is_slamming and not player.is_ledge_hanging and not player.is_ledge_climbing and not player.is_vaulting
 
 func get_aim_direction() -> Vector2:
 	return aim_direction(get_global_mouse_position() - global_position - (RIFLE_OFFSET if is_rifle else Vector2.ZERO))
@@ -184,7 +184,7 @@ func update_counter() -> void:
 	ammo_label.text = "%s  %d / %d  |  %s" % [title, state.ammo, capacity, hint]
 
 func _draw() -> void:
-	if not equipped:
+	if not equipped or player.ladder:
 		return
 	var recoil := (rifle_recoil_distance if is_rifle else recoil_distance) * flash_remaining / 0.06
 	var muzzle := RIFLE_MUZZLE - 10.0 if is_rifle else 18.0

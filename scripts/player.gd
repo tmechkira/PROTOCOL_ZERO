@@ -1,5 +1,6 @@
 ﻿extends CharacterBody2D
 
+const StreetLadder = preload("res://scripts/street_ladder.gd")
 const DUST_SCENE = preload("res://scenes/dust.tscn")
 const DASH_BURST_SCENE = preload("res://scenes/dash_burst.tscn")
 const SLAM_WAVE = preload("res://scripts/slam_wave.gd")
@@ -47,6 +48,9 @@ var protection_remaining := 0.0
 @export_range(1.0, 1000.0) var wall_jump_force_x: float = 360.0
 @export_range(1.0, 1500.0) var wall_jump_force_y: float = 560.0
 @export_range(0.0, 0.5) var wall_jump_input_lock: float = 0.15
+
+@export_group("Ladder")
+@export_range(40, 420) var ladder_speed := 145.0
 
 @export_group("Ledge")
 @export var catch_walk_off := true
@@ -157,6 +161,8 @@ var slam_start_y: float = 0.0
 var slam_cooldown_remaining: float = 0.0
 var last_slam_impact: Dictionary = {}
 var is_ledge_hanging: bool = false
+var ladder: StreetLadder
+var ladder_crossing := false
 var is_ledge_climbing: bool = false
 var ledge_climb_across: bool = false
 var ledge_side: int = 0
@@ -276,6 +282,8 @@ func _physics_process(delta: float) -> void:
 	dash_cooldown_remaining = maxf(dash_cooldown_remaining - delta, 0.0)
 	super_cooldown_remaining = maxf(super_cooldown_remaining - delta, 0.0)
 	dash_buffer_remaining = maxf(dash_buffer_remaining - delta, 0.0)
+	if process_ladder(delta):
+		return
 	var dash_pressed := Input.is_action_just_pressed("dash")
 	if dash_pressed and not is_super_dashing:
 		dash_buffer_remaining = dash_buffer_time
@@ -480,6 +488,78 @@ func process_vault(delta: float) -> void:
 		is_vaulting = false
 		velocity = Vector2(vault_saved_speed, 0.0)
 		vault_points.clear()
+
+
+func process_ladder(delta: float) -> bool:
+	var axis := Input.get_axis("climb", "crouch")
+	if not is_instance_valid(ladder):
+		if is_zero_approx(axis) or is_low_profile or is_dashing or is_super_dashing or is_slamming:
+			return false
+		if wall_flight != 0 or ledge_cooldown_remaining > 0:
+			return false
+		for candidate in get_tree().get_nodes_in_group("street_ladder"):
+			if candidate.entry(self, axis > 0):
+				ladder = candidate
+				break
+		if not is_instance_valid(ladder):
+			return false
+		ladder_crossing = false
+		facing_direction = ladder.platform_side
+		walk_off_side = 0
+		wall_contact_side = 0
+		is_wall_sliding = false
+		jump_buffer_remaining = 0
+		dash_buffer_remaining = 0
+		coyote_remaining = 0
+		jumps_used = max_air_jumps + 1
+		cancel_super_charge()
+		$SwordCombat.cancel()
+
+	if Input.is_action_just_pressed("jump"):
+		ladder = null
+		ledge_cooldown_remaining = ledge_regrab_delay
+		velocity.x = move_axis() * run_speed
+		try_jump(true)
+		jumps_used = max_air_jumps + 1
+		move_and_slide()
+		return true
+
+	# Step sideways only above the solid corner. Never disable collision.
+	var top := ladder.global_position.y - standing_shape.size.y * 0.5 - 0.5
+	var bottom: float = top + ladder.height + 0.5
+	var rail: float = ladder.rail_x()
+	var target := global_position
+	var exiting := false
+	if ladder_crossing:
+		target = Vector2(ladder.global_position.x + ladder.platform_side * StreetLadder.OFFSET, top)
+		exiting = true
+	elif absf(global_position.x - rail) > 0.1:
+		if global_position.y < top + 2 and global_position.y > top + 0.1:
+			target.y = top
+		else:
+			target.x = rail
+	elif axis < 0:
+		target.y = top
+	elif axis > 0:
+		target.y = bottom
+		exiting = true
+	else:
+		velocity = Vector2.ZERO
+		return true
+
+	var motion := global_position.move_toward(target, ladder_speed * delta) - global_position
+	velocity = motion / delta
+	var blocked := move_and_collide(motion) != null
+	if blocked or (exiting and global_position.distance_to(target) < 0.1):
+		ladder = null
+		velocity = Vector2.DOWN * 40
+		move_and_slide()
+		if is_on_floor():
+			dashes_used = 0
+			jumps_used = 0
+	elif axis < 0 and absf(global_position.x - rail) < 0.1 and absf(global_position.y - top) < 0.1:
+		ladder_crossing = true
+	return true
 
 
 func ledge_space_clear(at: Vector2) -> bool:
@@ -1063,6 +1143,8 @@ func cut_jump_if_released() -> void:
 
 
 func reset_jump_state() -> void:
+	ladder = null
+	ladder_crossing = false
 	wall_flight = 0
 	wall_slide_elapsed = 0.0
 	$GunCombat.reset_gun()
