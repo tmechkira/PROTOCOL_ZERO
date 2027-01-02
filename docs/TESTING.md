@@ -72,6 +72,7 @@ documentation/UI change. For movement/combat integration changes, use the broade
 
 ```powershell
 $checks = @(
+    'super_dash_check',
     'wall_jump_no_air_check',
     'ladder_check',
     'ledge_check',
@@ -100,6 +101,7 @@ code alone is not proof of success. Require the expected PASS messages and no
 
 | Test | Expected evidence |
 |---|---|
+| `super_dash_check.gd` | `SUPER DASH CHECK FAILURES: 0` including full-charge interruptions and simultaneous jump/release |
 | `wall_jump_no_air_check.gd` | Three alternating jumps pass; same-wall spam blocked; extra air jump blocked; landing restores normal double jump, reachable top, one second wall slide, crouch and horizontal dash |
 | `ladder_check.gd` | `LADDER CHECK FAILURES: 0` |
 | `ledge_check.gd` | `LEDGE CHECK FAILURES: 0` |

@@ -4,6 +4,11 @@ const StreetLadder = preload("res://scripts/street_ladder.gd")
 const DUST_SCENE = preload("res://scenes/dust.tscn")
 const DASH_BURST_SCENE = preload("res://scenes/dash_burst.tscn")
 const SLAM_WAVE = preload("res://scripts/slam_wave.gd")
+const CHARGE_INTERRUPTS := [
+	&"move_left", &"move_right", &"jump", &"dash", &"slide", &"crouch", &"climb",
+	&"super_down", &"combat_down", &"attack", &"shoot", &"precision_aim", &"reload",
+	&"switch_weapon", &"weapon_wheel", &"upgrade_weapon"
+]
 
 signal slam_impacted(height: float, damage: float, radius: float)
 signal respawned
@@ -987,10 +992,15 @@ func try_stand_up() -> bool:
 
 
 func update_super_charge(delta: float) -> void:
+	if is_super_dashing or not (is_super_charging or Input.is_action_just_pressed("super_dash")):
+		return
+	# A new action wins even on the tick E is released. Held movement is allowed.
+	for action in CHARGE_INTERRUPTS:
+		if Input.is_action_just_pressed(action):
+			cancel_super_charge()
+			return
 	if is_low_profile:
 		cancel_super_charge()
-		return
-	if is_super_dashing:
 		return
 	if Input.is_action_just_pressed("super_dash"):
 		if not is_dashing and wall_jump_lock_remaining <= 0.0 and super_cooldown_remaining <= 0.0:
@@ -1003,7 +1013,7 @@ func update_super_charge(delta: float) -> void:
 		charge_bar.show()
 		charge_bar.value = super_charge_elapsed / super_dash_charge_time
 		charge_bar.modulate = Color.GREEN if super_charge_elapsed >= super_dash_charge_time else Color.CYAN
-	else:
+	elif Input.is_action_just_released("super_dash"):
 		var ready_to_dash := super_charge_elapsed >= super_dash_charge_time
 		cancel_super_charge()
 		if ready_to_dash and not is_dashing and wall_jump_lock_remaining <= 0.0:

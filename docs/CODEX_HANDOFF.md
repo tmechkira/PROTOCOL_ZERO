@@ -22,7 +22,7 @@ cartoon figure with dark hair/clothing, not that final design.
   gravity, maximum fall speed.
 - Two normal dashes per landing, horizontal only, queued second dash,
   second-dash sprite afterimages and GPU burst.
-- Super dash: hold E until fully charged, release; early release does nothing.
+- Super dash: hold E until fully charged, release; early release does nothing. A new gameplay action cancels charging even on the release tick. Press E again to restart. Movement held before E is allowed.
   Exported distance/speed/damage/cooldown; swept once-per-dash hit detection.
 - Slide: short collider, deceleration, jump out when clear, prevents standing
   under a ceiling, slow crawl after slide ends in a tunnel.
