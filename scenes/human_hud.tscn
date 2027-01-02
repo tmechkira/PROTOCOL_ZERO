@@ -1,4 +1,4 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/human_hud.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/weapon_wheel.gd" id="2_wheel"]
@@ -6,6 +6,15 @@
 [ext_resource type="Texture2D" path="res://art/loot/circuit_boards_01.png" id="4_chip"]
 
 [ext_resource type="Script" path="res://scripts/vitals_display.gd" id="vitals"]
+
+[sub_resource type="StyleBoxFlat" id="JumpPanel"]
+bg_color = Color(0.03, 0.07, 0.12, 0.94)
+border_width_left = 3
+border_color = Color(0.27, 0.9, 0.93, 1)
+content_margin_left = 14.0
+content_margin_right = 14.0
+content_margin_top = 10.0
+content_margin_bottom = 10.0
 
 [node name="HumanHUD" type="CanvasLayer"]
 layer = 5
@@ -84,6 +93,22 @@ mouse_filter = 2
 [node name="Electronics" type="Label" parent="Root/Resources"]
 theme_override_font_sizes/font_size = 14
 text = "Electronics   0"
+
+[node name="JumpDebug" type="Label" parent="Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -300.0
+offset_top = 68.0
+offset_right = -16.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_styles/normal = SubResource("JumpPanel")
+theme_override_colors/font_color = Color(0.81, 0.97, 1, 1)
+theme_override_font_sizes/font_size = 13
+theme_override_constants/line_spacing = 0
 
 [node name="WeaponWheel" type="Control" parent="Root"]
 visible = false

@@ -57,7 +57,7 @@ offset_top = -91.0
 text = "TALL 112px"
 
 [node name="Instructions" type="Label" parent="."]
-position = Vector2(90, 80)
-text = "VAULT: hold LEFT / RIGHT to run over low obstacles
+position = Vector2(320, 142)
+text = "VAULT: hold Q / D (AZERTY) or arrows to run over low obstacles
 24px and 48px: automatic vault | 112px: wall
 No jump button needed. Default max height: 56px"

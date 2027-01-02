@@ -72,7 +72,7 @@ func update_visual() -> void:
 	elif state == &"run":
 		speed_scale = clampf(absf(player.velocity.x) / maxf(player.run_speed, 1.0), 0.4, 2.0)
 	elif state == &"vault":
-		speed_scale = sprite_frames.get_frame_count(state) / (sprite_frames.get_animation_speed(state) * maxf(player.vault_duration, 0.05))
+		speed_scale = sprite_frames.get_frame_count(state) / (sprite_frames.get_animation_speed(state) * maxf(player.vault_travel_time, 0.05))
 	pose.visible = gun.can_fire() and wall_side == 0 and not player.is_dashing and not player.is_sliding and not player.is_wall_sliding
 	visible = not pose.visible
 	if pose.visible:

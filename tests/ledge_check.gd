@@ -43,11 +43,58 @@ func walk_off(action: String) -> void:
 			break
 	Input.action_release(action)
 
+func physical(code: Key, label: Key, down: bool) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = code
+	event.keycode = label
+	event.pressed = down
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+func check_azerty() -> void:
+	await place(Vector2(275,485))
+	check(p.is_ledge_hanging and p.jumps_used == p.max_air_jumps + 1, "Near miss catches with no air jump")
+	var y: float = p.position.y
+	physical(KEY_S, KEY_S, true)
+	await frames(1)
+	check(not p.is_ledge_hanging and p.position.y > y and not p.is_slamming, "S drops on the first tick")
+	physical(KEY_S, KEY_S, false)
+	await place(Vector2(272,468))
+	check(not p.is_ledge_hanging, "Beyond tolerance stays clear")
+	for side in [-1,1]:
+		await place(Vector2(283 if side == 1 else 437, 468))
+		var code := KEY_A if side == 1 else KEY_D
+		var label := KEY_Q if side == 1 else KEY_D
+		physical(code, label, true)
+		physical(KEY_SPACE, KEY_SPACE, true)
+		var before: Vector2 = p.position
+		await frames(1)
+		check((p.position.x-before.x)*side < 0 and p.position.y < before.y, "Immediate AZERTY jump away, side %d" % side)
+		check(p.jumps_used == p.max_air_jumps + 1, "No restored double jump on release")
+		physical(KEY_SPACE, KEY_SPACE, false)
+		physical(code, label, false)
+	await place(Vector2(283,426), 135)
+	physical(KEY_W, KEY_Z, true)
+	await frames(1)
+	physical(KEY_W, KEY_Z, false)
+	check(not p.is_ledge_hanging and p.climb_buffer_remaining > 0, "Z buffered before contact")
+	await frames(6)
+	check(p.is_ledge_climbing and p.jumps_used == p.max_air_jumps + 1, "Buffered climb starts on catch")
+	await frames(20)
+	check(p.is_on_floor() and p.position.y < 421, "Faster climb finishes on platform")
+	await place(Vector2(283,390), 10)
+	physical(KEY_W, KEY_Z, true)
+	await frames(1)
+	physical(KEY_W, KEY_Z, false)
+	await frames(16)
+	check(p.is_ledge_hanging and not p.is_ledge_climbing, "Expired input does not climb")
+
 func run_checks() -> void:
 	var level = load("res://scenes/ledge_test.tscn").instantiate()
 	root.add_child(level)
 	p = level.get_node("Player")
 	await frames(4)
+	await check_azerty()
 	await place(Vector2(283, 468))
 	check(p.is_ledge_hanging and p.ledge_side == 1, "Left edge grabs while falling")
 	check(p.dashes_used == 0 and p.jumps_used == p.max_air_jumps + 1 and p.dash_cooldown_remaining == 0, "Grab blocks air jump and restores dashes")

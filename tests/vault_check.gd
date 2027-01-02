@@ -31,18 +31,31 @@ func run_vault(x: float, side: int, duration: float) -> void:
 	await place(x)
 	p.vault_duration = duration
 	Input.action_press("move_right" if side > 0 else "move_left")
+	var before: float
 	for i in range(90):
+		before = p.position.x
 		await frames(1)
 		if p.is_vaulting:
 			break
 	check(p.is_vaulting, "Running starts vault, side " + str(side))
 	var saved: float = p.vault_saved_speed
 	var ticks := 1
+	var frame_step := saved / Engine.physics_ticks_per_second
+	# Ground separation can shift the first two samples within the existing body margin.
+	var tolerance: float = p.safe_margin
+	var continuous := absf(p.position.x - before - frame_step) < tolerance
 	while p.is_vaulting and ticks < 100:
+		before = p.position.x
 		await frames(1)
 		ticks += 1
+		continuous = continuous and absf(p.position.x - before - frame_step) < tolerance
+	before = p.position.x
+	await frames(1)
+	check(continuous and absf(p.position.x - before - frame_step) < tolerance, "Constant horizontal speed from entry through exit")
 	check(absf(p.velocity.x - saved) < 0.01 and p.velocity.x * side > 0, "Exit retains incoming horizontal speed")
-	check(absf(ticks / 60.0 - duration) < 0.035, "Exported duration respected")
+	# Both test obstacles span 40 px. Include the body width and approach/exit.
+	var crossing: float = (40.0 + p.body_shape.shape.size.x) / absf(saved) + 2.0 * p.vault_ramp_time
+	check(absf(ticks / 60.0 - maxf(duration, crossing)) < 0.04, "Duration respects minimum and physical crossing time")
 	Input.action_release("move_right")
 	Input.action_release("move_left")
 	await frames(10)

@@ -65,6 +65,35 @@ runs past enemies without stopping to fight. The route ends with a sealed arena 
 All scenes use the same player resource. Vitals and ammo are in a CanvasLayer at
 top left. H/J/K health testing is enabled in the test scenes and disabled in Area 01.
 
+## Ledge and vault tuning
+
+Open `scenes/player.tscn` and select Player → Ledge or Vault. F1 shows
+settings, the remaining climb buffer, and speed and time for the last vault.
+
+| Setting | Before Part 4 | Part 4 |
+|---|---:|---:|
+| Catch Walk Off | On | On |
+| Ledge Reach | 6 px | 10 px |
+| Ledge Hang Offset | 20 px | 20 px |
+| Ledge Climb Speed | 180 px/s | 320 px/s |
+| Ledge Regrab Delay | 0.35 s | 0.35 s |
+| Ledge Climb Buffer | None | 0.15 s |
+| Max Vault Height | 56 px | 56 px |
+| Vault Max Width | 96 px | 96 px |
+| Vault Min Run Speed | 120 px/s | 120 px/s |
+| Vault Duration | 0.30 s fixed | 0.30 s minimum |
+| Vault Ramp Time | None | 0.08 s per side |
+
+In Ledge Test, tap Z (AZERTY) or Up a little before reaching an edge.
+While hanging, press Space to climb, S/Down/C to drop, or Space with Q or D
+away from the edge to jump off. S in free flight still triggers Super Down.
+Check the low roof on the right. A grab consumes air jumps until landing.
+
+In Vault Test, hold D across the short obstacles and return with Q.
+Speed stays constant while the vertical path eases up and down. At 280 px/s,
+a 40 px obstacle plus the 32 px body and two ramps takes about 0.43 s.
+The path and landing must be clear. A new obstruction stops motion safely.
+
 ## Committed automated tests
 
 Run relevant tests for the changed feature, not necessarily all tests for a small

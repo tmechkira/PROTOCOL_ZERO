@@ -1,4 +1,4 @@
-﻿extends CharacterBody2D
+extends CharacterBody2D
 
 const StreetLadder = preload("res://scripts/street_ladder.gd")
 const DUST_SCENE = preload("res://scenes/dust.tscn")
@@ -78,14 +78,18 @@ var released_run_side := 0.0
 
 @export_group("Ledge")
 @export var catch_walk_off := true
-@export_range(1.0, 20.0) var ledge_reach: float = 6.0
+@export_range(1.0, 20.0) var ledge_reach: float = 10.0
+@export_range(0.0, 0.3, 0.01) var ledge_climb_buffer := 0.15
 @export_range(8.0, 40.0) var ledge_hang_offset: float = 20.0
-@export_range(50.0, 800.0) var ledge_climb_speed: float = 180.0
+@export_range(50.0, 800.0) var ledge_climb_speed: float = 320.0
 @export_range(0.1, 1.0) var ledge_regrab_delay: float = 0.35
 
 @export_group("Vault")
 @export_range(1.0, 120.0) var max_vault_height: float = 56.0
+## Minimum duration. Wide obstacles need more time at the incoming speed.
 @export_range(0.05, 1.0) var vault_duration: float = 0.3
+## Time to lift and settle on either side of the obstacle.
+@export_range(0.05, 0.15, 0.01) var vault_ramp_time := 0.08
 @export_range(1.0, 300.0) var vault_max_width: float = 96.0
 @export_range(1.0, 500.0) var vault_min_run_speed: float = 120.0
 
@@ -191,6 +195,7 @@ var is_ledge_climbing: bool = false
 var ledge_climb_across: bool = false
 var ledge_side: int = 0
 var ledge_cooldown_remaining: float = 0.0
+var climb_buffer_remaining := 0.0
 var ledge_stand_position: Vector2
 var ledge_corner_position: Vector2
 var ledge_support: Node2D
@@ -199,7 +204,7 @@ var walk_off_feet := Vector2.ZERO
 var is_vaulting: bool = false
 var vault_points: Array[Vector2] = []
 var vault_segment: int = 0
-var vault_path_speed: float = 0.0
+var vault_travel_time := 0.0
 var vault_saved_speed: float = 0.0
 
 @onready var wall_left: RayCast2D = $WallLeft
@@ -328,6 +333,9 @@ func _physics_process(delta: float) -> void:
 		process_vault(delta)
 		return
 	ledge_cooldown_remaining = maxf(ledge_cooldown_remaining - delta, 0.0)
+	climb_buffer_remaining = maxf(0.0, climb_buffer_remaining - delta)
+	if Input.is_action_just_pressed("climb"):
+		climb_buffer_remaining = ledge_climb_buffer
 	if is_ledge_hanging or is_ledge_climbing:
 		process_ledge(delta)
 		return
@@ -431,8 +439,10 @@ func _physics_process(delta: float) -> void:
 			var side := walk_off_side
 			walk_off_side = 0
 			if try_grab_ledge(false, side):
+				process_ledge(delta)
 				return
 	if try_grab_ledge(grounded):
+		process_ledge(delta)
 		return
 	apply_wall_slide(grounded)
 
@@ -478,7 +488,9 @@ func try_start_vault(grounded: bool, direction: float, delta: float) -> bool:
 	var side := signf(velocity.x)
 	var half := standing_shape.size * 0.5
 	var feet_y := global_position.y + half.y
-	var reach := half.x + absf(velocity.x) * delta + 4.0
+	var step := absf(velocity.x) * delta
+	var ramp := absf(velocity.x) * vault_ramp_time
+	var reach := half.x + ramp + step + 1.0
 	configure_vault_ray(vault_front, Vector2(global_position.x, feet_y - 2.0), Vector2(side * reach, 0.0))
 	if not vault_front.is_colliding() or vault_front.get_collision_normal().x * side > -0.9:
 		return false
@@ -498,51 +510,53 @@ func try_start_vault(grounded: bool, direction: float, delta: float) -> bool:
 	var far_x := vault_back.get_collision_point().x
 	if absf(far_x - near_x) > vault_max_width:
 		return false
-	var end_x := far_x + side * (half.x + 2.0)
+	var approach := (near_x - global_position.x) * side - half.x
+	if approach < step:
+		return false
+	var clear_distance := (far_x - global_position.x) * side + half.x
+	var steps := ceili(maxf(clear_distance + maxf(ramp, step) + 1.0, absf(velocity.x) * vault_duration) / step)
+	var travel := step * steps
+	var end_x := global_position.x + side * travel
 	# Require supported ground on both sides of the landing footprint.
 	for offset in [-half.x + 1.0, half.x - 1.0]:
 		configure_vault_ray(vault_landing, Vector2(end_x + offset, feet_y - 4.0), Vector2(0.0, 8.0))
 		if not vault_landing.is_colliding() or vault_landing.get_collision_normal().y > -0.9:
 			return false
-	var up := Vector2(global_position.x, top_y - half.y - 2.0)
-	var across := Vector2(end_x, up.y)
-	var end := Vector2(end_x, global_position.y - 1.0)
+	# Sweep exactly the same samples that will be taken in physics ticks.
+	# Reach full clearance before the leading edge crosses the obstacle.
 	var previous := global_position
-	var length := 0.0
-	var points: Array[Vector2] = [up, across, end]
-	for point in points:
+	var points: Array[Vector2] = []
+	var lift_end := maxf(step, floorf((approach - 0.1) / step) * step)
+	var lower_start := ceilf((clear_distance + 0.1) / step) * step
+	for i in range(1, steps + 1):
+		var distance := step * i
+		var lift := smoothstep(0.0, lift_end, distance)
+		lift *= 1.0 - smoothstep(lower_start, travel, distance)
+		var point := global_position + Vector2(side * distance, -maxf(0.15, (height + 2.0) * lift))
 		if not ledge_space_clear(point) or not ledge_path_clear(previous, point):
 			return false
-		length += previous.distance_to(point)
+		points.append(point)
 		previous = point
 	vault_points = points
 	vault_segment = 0
-	vault_path_speed = length / maxf(vault_duration, 0.05)
+	vault_travel_time = steps * delta
 	vault_saved_speed = velocity.x
 	is_vaulting = true
-	velocity = Vector2.ZERO
+	velocity.y = 0.0
 	jump_buffer_remaining = 0.0
 	coyote_remaining = 0.0
 	apex_assist_active = false
 	return true
 
 
-func process_vault(delta: float) -> void:
-	var distance := vault_path_speed * delta
-	while distance > 0.0 and vault_segment < vault_points.size():
-		var target := vault_points[vault_segment]
-		var remaining := global_position.distance_to(target)
-		var step := minf(distance, remaining)
-		var motion := global_position.direction_to(target) * step
-		# Keep collisions enabled, including when a new obstacle enters the path.
-		if move_and_collide(motion) != null:
-			is_vaulting = false
-			velocity = Vector2.ZERO
-			vault_points.clear()
-			return
-		distance -= step
-		if global_position.distance_to(target) < 0.01:
-			vault_segment += 1
+func process_vault(_delta: float) -> void:
+	var motion := vault_points[vault_segment] - global_position
+	if move_and_collide(motion) != null:
+		is_vaulting = false
+		velocity = Vector2.ZERO
+		vault_points.clear()
+		return
+	vault_segment += 1
 	if vault_segment >= vault_points.size():
 		is_vaulting = false
 		velocity = Vector2(vault_saved_speed, 0.0)
@@ -682,7 +696,7 @@ func try_grab_ledge(grounded: bool, from_top := 0) -> bool:
 		var hang := Vector2(edge_x - side * (half.x + 1.0), top_y + ledge_hang_offset)
 		var stand := Vector2(edge_x + side * (half.x + 1.0), top_y - half.y - 1.0)
 		var corner := Vector2(hang.x, stand.y)
-		if not ledge_space_clear(hang) or not ledge_space_clear(stand) or not ledge_path_clear(global_position, hang) or not ledge_path_clear(hang, corner) or not ledge_path_clear(corner, stand):
+		if not ledge_space_clear(hang) or not ledge_space_clear(corner) or not ledge_space_clear(stand) or not ledge_path_clear(global_position, hang) or not ledge_path_clear(hang, corner) or not ledge_path_clear(corner, stand):
 			continue
 		wall_flight = 0
 		ledge_support = ledge_top.get_collider() as Node2D
@@ -701,6 +715,8 @@ func try_grab_ledge(grounded: bool, from_top := 0) -> bool:
 		dash_cooldown_remaining = 0.0
 		dash_buffer_remaining = 0.0
 		dash_chain_queued = false
+		# Only unused Space presses reach this point. Normal jumps keep priority.
+		climb_buffer_remaining = maxf(climb_buffer_remaining, minf(ledge_climb_buffer, jump_buffer_remaining))
 		jump_buffer_remaining = 0.0
 		coyote_remaining = 0.0
 		cancel_super_charge()
@@ -709,6 +725,7 @@ func try_grab_ledge(grounded: bool, from_top := 0) -> bool:
 
 
 func release_ledge() -> void:
+	climb_buffer_remaining = 0.0
 	is_ledge_hanging = false
 	is_ledge_climbing = false
 	ledge_cooldown_remaining = ledge_regrab_delay
@@ -740,14 +757,18 @@ func process_ledge(delta: float) -> void:
 		release_ledge()
 		velocity = Vector2(-ledge_side * wall_jump_force_x, -wall_jump_force_y)
 		facing_direction = -ledge_side
-		wall_flight = -ledge_side
+		wall_flight = -ledge_side if has_opposite_wall(-ledge_side) else 0
 		wall_jump_lock_remaining = wall_jump_input_lock
 		last_wall_jump_side = ledge_side
 		last_wall_jump_id = ledge_support.get_instance_id()
 		jump_cut_applied = true
+		move_and_slide()
 	elif Input.is_action_just_pressed("slide") or Input.is_action_just_pressed("crouch"):
 		release_ledge()
-	elif Input.is_action_just_pressed("climb") or Input.is_action_just_pressed("jump"):
+		velocity.y = gravity * fall_gravity_multiplier * delta
+		move_and_slide()
+	elif climb_buffer_remaining > 0.0 or Input.is_action_just_pressed("climb") or Input.is_action_just_pressed("jump"):
+		climb_buffer_remaining = 0.0
 		if ledge_space_clear(ledge_stand_position) and ledge_path_clear(global_position, ledge_corner_position) and ledge_path_clear(ledge_corner_position, ledge_stand_position):
 			is_ledge_hanging = false
 			is_ledge_climbing = true
@@ -1245,10 +1266,13 @@ func reset_jump_state() -> void:
 	is_vaulting = false
 	vault_points.clear()
 	vault_segment = 0
+	vault_travel_time = 0.0
+	vault_saved_speed = 0.0
 	is_ledge_hanging = false
 	is_ledge_climbing = false
 	ledge_climb_across = false
 	ledge_cooldown_remaining = 0.0
+	climb_buffer_remaining = 0.0
 	ledge_support = null
 	walk_off_side = 0
 	wall_contact_side = 0

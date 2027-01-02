@@ -35,10 +35,11 @@ cartoon figure with dark hair/clothing, not that final design.
 - Falling ledge grab with RayCast2D and body/path clearance. Catch Walk Off
   catches a straight corner behind the player after the late jump window.
   Exclude traps with the trap group on the body or nearby Area2D.
-  Use no_ledge_grab on a platform to disable grabbing. Up/Space climbs,
+  Use no_ledge_grab on a platform to disable grabbing. Up or AZERTY Z buffers a climb for 0.15 s. Space climbs while hanging,
   down drops, opposite + Space jumps away. Grab restores dashes, not air jumps.
 - Automatic vault over short, narrow obstacles only when a collision-free path
-  and supported landing exist. Retains incoming horizontal speed afterward.
+  and supported landing exist. Every tick advances at the incoming horizontal
+  speed. See [Part 4 tuning](TESTING.md#ledge-and-vault-tuning) for prior values.
 - Level boundaries, camera limits/follow, fall-below-level respawn.
 - AnimatedSprite2D hero. Existing rig motions baked to SpriteFrames; many parkour
   states reuse Jump/Run/Roll poses rather than dedicated animations.
@@ -141,7 +142,7 @@ The previous training ranges still use passive targets.
 | Crouch | Hold Down or S on floor, move to crawl |
 | Super Down | S in air, or down/S + F in air |
 | Ladder | Up to attach, Down/S to descend from edge, release to hold, Space jumps away. Blocks attacks and dash. |
-| Ledge climb | Up/W or Space |
+| Ledge climb | Up or physical W (AZERTY Z), Space while hanging |
 | Ledge drop | Down/C/S |
 | Ledge jump away | Opposite direction + Space |
 | Sword | Click toward a target (downward only in air), hold 0.8 s until gold and release for 60 base damage, F for quick slash. Down + click in air slams. |
